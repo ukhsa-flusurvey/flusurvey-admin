@@ -7,7 +7,7 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertTriangle, CheckCircle, Download } from 'lucide-react';
-import { addDays } from 'date-fns';
+import { addDays, endOfDay, startOfDay } from 'date-fns';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -60,8 +60,9 @@ const ResponseDownloader: React.FC<ResponseDownloaderProps> = (props) => {
             const selectedSurveyKey = values.surveyKey;
             const exportFormat = values.exportFormat;
             const keySeparator = values.keySeparator;
-            const queryStartDate = Math.round(values.from.getTime() / 1000);
-            const queryEndDate = Math.round(values.until.getTime() / 1000);
+            const queryStartDate = Math.floor(startOfDay(values.from).getTime() / 1000);
+            // The end date includes the whole selected day.
+            const queryEndDate = Math.floor(endOfDay(values.until).getTime() / 1000);
             const useShortKeys = values.shortKeys;
 
             const sort = encodeURIComponent('{ "arrivedAt": -1 }');
@@ -183,12 +184,12 @@ const ResponseDownloader: React.FC<ResponseDownloaderProps> = (props) => {
                                     name="until"
                                     render={({ field }) => (
                                         <FormItem className='grow'>
-                                            <FormLabel>Until</FormLabel>
+                                            <FormLabel>Until (inclusive)</FormLabel>
                                             <div className='w-full'>
                                                 <FormDatepicker field={field} maxDate={new Date()} />
                                             </div>
                                             <FormDescription className='text-xs'>
-                                                Download responses until this date.
+                                                Download responses up to the end of this date.
                                             </FormDescription>
                                             <FormMessage />
                                         </FormItem>

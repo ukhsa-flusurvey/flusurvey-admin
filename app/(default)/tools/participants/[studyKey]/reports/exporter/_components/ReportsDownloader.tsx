@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
-import { format } from 'date-fns';
+import { endOfDay, format } from 'date-fns';
 import { CalendarDays, Filter, X } from 'lucide-react';
 import { getReportCount, startReportExport, getReportKeys } from '@/lib/data/reports';
 import { toast } from 'sonner';
@@ -238,7 +238,7 @@ const ReportDownloader: React.FC<ReportDownloaderProps> = (props) => {
                                     </Popover>
                                 </div>
                                 <div className="flex flex-col gap-2">
-                                    <Label>Until</Label>
+                                    <Label>Until (inclusive)</Label>
                                     <Popover open={untilOpen} onOpenChange={setUntilOpen}>
                                         <PopoverTrigger asChild>
                                             <Button variant="outline" className="justify-start">
@@ -251,7 +251,8 @@ const ReportDownloader: React.FC<ReportDownloaderProps> = (props) => {
                                                 mode="single"
                                                 selected={draftUntil}
                                                 onSelect={(date) => {
-                                                    setDraftUntil(date);
+                                                    // The end date includes the whole selected day.
+                                                    setDraftUntil(date ? endOfDay(date) : undefined);
                                                     if (date) {
                                                         setUntilOpen(false);
                                                     }

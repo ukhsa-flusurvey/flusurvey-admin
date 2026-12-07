@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Activity, ChevronRight, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import React from 'react';
+import RelativeDate from '@/components/RelativeDate';
 
 export interface ManagementUser {
     id: string;
@@ -18,9 +19,16 @@ export interface ManagementUser {
 
 interface ListItemProps {
     user: ManagementUser;
+    /** Only worth showing when users log in through different providers; the detail page always shows it. */
+    showProvider?: boolean;
 }
 
+/** Up to two initials from the name, e.g. "Rita Researcher" -> "RR". */
+const initials = (name: string) =>
+    name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('');
+
 const ListItem: React.FC<ListItemProps> = (props) => {
+    const userInitials = initials(props.user.username);
     return (
         <li>
             <Link
@@ -29,32 +37,29 @@ const ListItem: React.FC<ListItemProps> = (props) => {
             >
                 <Avatar className='size-12'>
                     <AvatarImage src={props.user.imageUrl || ""} />
-                    <AvatarFallback className="bg-slate-400">
-                        <UserRound className='text-white size-8' />
+                    <AvatarFallback className="bg-slate-400 text-white font-semibold">
+                        {userInitials || <UserRound className='size-8' />}
                     </AvatarFallback>
                 </Avatar>
-                <div className='grow space-y-1'>
+                <div className='grow min-w-0 space-y-1'>
                     <div className='font-bold flex items-center gap-4'>
                         {props.user.username}
                         {props.user.isAdmin ? <Badge>
                             Admin
                         </Badge> : null}
 
-                        {props.user.provider ? <Badge variant={"outline"}>{props.user.provider}</Badge> : null}
+                        {props.showProvider && props.user.provider ? <Badge variant={"outline"}>{props.user.provider}</Badge> : null}
                     </div>
-                    <div className='text-sm flex items-center grow justify-between gap-4'>
+                    <div className='text-sm truncate'>
                         {props.user.email}
-
-                        <div className='flex items-center gap-1'>
-                            <Activity className='size-4 text-neutral-600' />
-                            {props.user.lastLoginAt && (
-                                <p className='text-xs text-neutral-500'>
-                                    {props.user.lastLoginAt.toLocaleString()}
-                                </p>
-                            )}
-                        </div>
-
                     </div>
+                </div>
+                {/* Fixed width, so the last login lines up in a column whatever the name and email. */}
+                <div className='flex shrink-0 w-36 items-center justify-end gap-1'>
+                    <Activity className='size-4 shrink-0 text-neutral-600' aria-label='Last login' />
+                    <p className='text-xs text-neutral-500'>
+                        <RelativeDate date={props.user.lastLoginAt} fallback='Never logged in' />
+                    </p>
                 </div>
                 <div>
                     <ChevronRight className='size-6 text-neutral-600' />

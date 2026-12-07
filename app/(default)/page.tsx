@@ -11,39 +11,13 @@ import DocumentationIcon from "@/components/tool-icons/DocumentationIcon";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import ToolCard from "@/components/ToolCard";
+import ModuleToolCards, { PublicModuleToolCards } from "@/components/ModuleToolCards";
+import { modules } from "@/extensions/registry";
+import { Suspense } from "react";
 
 
 export const revalidate = 3600;
-
-interface ToolCardProps {
-    title: string;
-    description: string;
-    href: string;
-    icon: React.ReactNode;
-}
-
-
-const ToolCard: React.FC<ToolCardProps> = (props) => {
-    return (
-        <Link
-            href={props.href}
-            prefetch={false}
-        >
-            <Card className="p-3 hover:bg-slate-50 cursor-pointer transition-colors duration-200 ease-in-out">
-                <div className="flex gap-4">
-                    <div>
-                        {props.icon}
-                    </div>
-                    <div>
-                        <h3 className="text-md font-semibold">{props.title}</h3>
-                        <p className="text-sm text-neutral-600">{props.description}</p>
-                    </div>
-                </div>
-            </Card>
-        </Link>
-    )
-}
-
 
 export default async function Page() {
     const appName = process.env.NEXT_PUBLIC_APP_NAME || 'Editor Tools';
@@ -132,6 +106,12 @@ export default async function Page() {
                             href='/tools/editors'
                             icon={<EditorsIcon size="lg" />}
                         />
+                        <PublicModuleToolCards modules={modules} />
+                        {modules.some((m) => m.requires !== 'public') && (
+                            <Suspense fallback={null}>
+                                <ModuleToolCards />
+                            </Suspense>
+                        )}
                         <ToolCard
                             title='Documentation'
                             description='Learn how to use the tools'

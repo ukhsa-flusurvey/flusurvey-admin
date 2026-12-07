@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { format } from "date-fns";
+import { endOfDay, format } from "date-fns";
 import { CalendarDays, Filter, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
@@ -146,7 +146,7 @@ export default function ReportsToolbarClient(props: ReportsToolbarClientProps) {
                                 </Popover>
                             </div>
                             <div className="flex flex-col gap-2">
-                                <Label>Until</Label>
+                                <Label>Until (inclusive)</Label>
                                 <Popover open={untilOpen} onOpenChange={setUntilOpen}>
                                     <PopoverTrigger asChild>
                                         <Button variant="outline" className="justify-start">
@@ -159,7 +159,8 @@ export default function ReportsToolbarClient(props: ReportsToolbarClientProps) {
                                             mode="single"
                                             selected={until}
                                             onSelect={(date) => {
-                                                setUntil(date);
+                                                // The end date includes the whole selected day.
+                                                setUntil(date ? endOfDay(date) : undefined);
                                                 if (date) {
                                                     setUntilOpen(false);
                                                 }

@@ -1,6 +1,7 @@
 'use client';
 
 import LoadingButton from '@/components/loading-button';
+import RelativeDate from '@/components/RelativeDate';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -124,14 +125,14 @@ const ApiKeyItem = (props: {
 
                 </p>
                 <p className='text-sm text-muted-foreground'>
-                    Created at: <span className='text-foreground'> {props.apiKey.createdAt}</span>
+                    Created at: <RelativeDate className='text-foreground' date={props.apiKey.createdAt} />
                 </p>
                 <p className='text-sm text-muted-foreground'>
-                    Last used at: <span className='text-foreground'> {props.apiKey.lastUsedAt}</span>
+                    Last used at: <RelativeDate className='text-foreground' date={props.apiKey.lastUsedAt} fallback='Never' />
                 </p>
                 {props.apiKey.expiresAt && (
                     <p className='text-sm text-muted-foreground'>
-                        Expires at: <span className='text-foreground'> {props.apiKey.expiresAt}</span>
+                        Expires at: <RelativeDate className='text-foreground' date={props.apiKey.expiresAt} relativeForDays={0} />
                     </p>
                 )}
             </div>

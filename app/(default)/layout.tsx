@@ -12,6 +12,7 @@ import '@fontsource/open-sans/latin-700-italic.css'
 import '@fontsource/open-sans/latin-800.css'
 import '@fontsource/open-sans/latin-800-italic.css'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { TRPCReactProvider } from '@/lib/trpc/client'
 import { Metadata } from 'next'
 
 
@@ -32,9 +33,11 @@ export default function RootLayout({
     return (
         <html lang="en" className="font-sans">
             <body>
-                <TooltipProvider>
-                    {children}
-                </TooltipProvider>
+                <TRPCReactProvider>
+                    <TooltipProvider>
+                        {children}
+                    </TooltipProvider>
+                </TRPCReactProvider>
             </body>
         </html>
     );

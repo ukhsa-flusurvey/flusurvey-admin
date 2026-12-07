@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import RelativeDate from '@/components/RelativeDate';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -173,7 +174,7 @@ const UsersAppRoles: React.FC<UsersAppRolesProps> = async (props) => {
                             }).map((role) => (
                                 <TableRow key={role.id}>
                                     <TableCell className='text-sm text-neutral-600'>
-                                        {role.createdAt ? new Date(role.createdAt).toLocaleString() : '-'}
+                                        <RelativeDate date={role.createdAt} />
                                     </TableCell>
                                     <TableCell className='text-center'>
                                         <Badge variant={'outline'}>

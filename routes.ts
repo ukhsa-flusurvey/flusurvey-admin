@@ -7,6 +7,8 @@ export const PUBLIC_ROUTES = [
     { path: '/api/auth', exact: false },
     { path: '/tools/editors', exact: false },
     { path: '/api/service-api', exact: false },
+    // Each tRPC procedure checks access itself (lib/trpc/init.ts) and answers 401/403 instead of redirecting.
+    { path: '/api/trpc', exact: false },
 ]
 
 export const ADMIN_ROUTES = [

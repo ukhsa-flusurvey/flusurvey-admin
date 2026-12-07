@@ -1,11 +1,14 @@
 import NextAuth from 'next-auth';
 import 'next-auth';
 import 'next-auth/jwt';
+import type { JWT } from 'next-auth/jwt';
 
 import { Provider } from "next-auth/providers"
 import AzureADProvider from "next-auth/providers/microsoft-entra-id";
+import Credentials from "next-auth/providers/credentials";
 import { extendSessionRequest, getRenewTokenRequest, signInWithIdPRequest } from "./utils/server/api";
 import { RenewAzureToken } from "./utils/auth";
+import { DEV_LOGIN_PROVIDER_ID, devLoginSub, findDevLoginUser, isDevLoginEnabled, isEntraLoginEnabled } from "./utils/dev-login";
 
 
 const MsEntraIDProvider = AzureADProvider({
@@ -26,9 +29,43 @@ const MsEntraIDProvider = AzureADProvider({
 })
 
 
-const providers: Provider[] = [
-    MsEntraIDProvider
-]
+// Local login with email and password, only when DEV_LOGIN_USERS is set (see utils/dev-login.ts).
+const DevLoginProvider = Credentials({
+    id: DEV_LOGIN_PROVIDER_ID,
+    name: "Development login",
+    credentials: {
+        email: { label: "Email" },
+        password: { label: "Password", type: "password" },
+    },
+    authorize: (credentials) => {
+        const devUser = findDevLoginUser(String(credentials?.email ?? ''));
+        if (!devUser || devUser.password !== credentials?.password) {
+            return null;
+        }
+        return {
+            id: devLoginSub(devUser.email),
+            sub: devLoginSub(devUser.email),
+            name: devUser.name || devUser.email,
+            email: devUser.email,
+            roles: devUser.roles ?? [],
+        }
+    }
+})
+
+const providers: Provider[] = isEntraLoginEnabled() ? [MsEntraIDProvider] : [];
+
+if (isDevLoginEnabled()) {
+    console.warn('DEV_LOGIN_USERS is set: login with email and password is on. Never set it in a deployment.');
+    providers.push(DevLoginProvider);
+}
+
+const setCASEToken = (token: JWT, response: Awaited<ReturnType<typeof signInWithIdPRequest>>) => {
+    token.CASESessionID = response.sessionID
+    token.CASEaccessToken = response.accessToken
+    token.expiresAt = response.expiresAt
+    token.renewSessionAt = Math.floor((response.expiresAt + (Date.now() / 1000)) / 2)
+    token.isAdmin = response.isAdmin
+}
 
 export const {
     handlers: { GET, POST },
@@ -54,7 +91,7 @@ export const {
         async jwt({ token, user, account }) {
             if (account) {
                 token.provider = account.provider;
-                if (account.provider === 'ms-entra-id') {
+                if (account.provider === 'ms-entra-id' || account.provider === DEV_LOGIN_PROVIDER_ID) {
                     if (!user.sub) {
                         return {
                             error: 'LoginFailed' as const
@@ -72,13 +109,13 @@ export const {
                             roles: user.roles,
                             renewToken: account.refresh_token
                         })
-                        token.CASESessionID = response.sessionID
-                        token.CASEaccessToken = response.accessToken
-                        token.expiresAt = response.expiresAt
-                        token.renewSessionAt = Math.floor((response.expiresAt + (Date.now() / 1000)) / 2)
-                        token.isAdmin = response.isAdmin
+                        setCASEToken(token, response)
                     } catch (e) {
                         console.error(e)
+                        if (account.provider === DEV_LOGIN_PROVIDER_ID) {
+                            // Fail the sign-in itself, so no session cookie is issued and the form can be retried.
+                            throw new Error('The management API did not accept the login');
+                        }
                         return {
                             error: 'LoginFailed' as const
                         }
@@ -90,6 +127,9 @@ export const {
                     }
                     return token
                 }
+            } else if (token.provider === DEV_LOGIN_PROVIDER_ID && !findDevLoginUser(token.email ?? '')) {
+                // The user was removed from DEV_LOGIN_USERS, or the development login was turned off: end the session.
+                return null
             } else if (token.renewSessionAt !== undefined && Date.now() > token.renewSessionAt * 1000) {
                 if (token.provider === 'ms-entra-id') {
                     console.log('refreshing token');
@@ -132,6 +172,23 @@ export const {
                         console.error(err)
                         // console.error(e)
                         return token;
+                    }
+                }
+                const devUser = token.provider === DEV_LOGIN_PROVIDER_ID ? findDevLoginUser(token.email ?? '') : undefined;
+                if (devUser) {
+                    // No Entra token to renew: sign in again as the same user.
+                    try {
+                        const response = await signInWithIdPRequest({
+                            instanceId: process.env.INSTANCE_ID ? process.env.INSTANCE_ID : 'default',
+                            sub: devLoginSub(devUser.email),
+                            name: devUser.name || devUser.email,
+                            email: devUser.email,
+                            provider: DEV_LOGIN_PROVIDER_ID,
+                            roles: devUser.roles ?? [],
+                        })
+                        setCASEToken(token, response)
+                    } catch (err: unknown) {
+                        console.error(err)
                     }
                 }
                 return token

@@ -1,5 +1,3 @@
-'use server'
-
 import { getCASEManagementAPIURL, getTokenHeader } from "./api";
 
 export const fetchCASEManagementAPI = async (

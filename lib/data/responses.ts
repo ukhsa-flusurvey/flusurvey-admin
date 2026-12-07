@@ -105,8 +105,8 @@ export const startResponseExport = async (
 
     const filter = {
         '$and': [
-            { arrivedAt: { '$gt': queryStartDate } },
-            { arrivedAt: { '$lt': queryEndDate } }
+            { arrivedAt: { '$gte': queryStartDate } },
+            { arrivedAt: { '$lte': queryEndDate } }
         ]
     };
     queryParams.append('filter', encodeURIComponent(JSON.stringify(filter)));

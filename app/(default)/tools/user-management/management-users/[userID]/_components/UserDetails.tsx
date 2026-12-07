@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import RelativeDate from '@/components/RelativeDate';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getManagementUser } from '@/lib/data/userManagementAPI';
 import { HelpCircle, UserRound } from 'lucide-react';
@@ -69,7 +70,7 @@ const UserDetails: React.FC<UserDetailsProps> = async (props) => {
                                     Created at:
                                 </p>
                                 <p className='text-neutral-700 font-semibold border border-black/20 p-1 px-2 mt-1 text-sm rounded-md'>
-                                    {user.createdAt?.toLocaleString()}
+                                    <RelativeDate date={user.createdAt} />
                                 </p>
                             </div>
                             <div>
@@ -77,7 +78,7 @@ const UserDetails: React.FC<UserDetailsProps> = async (props) => {
                                     Last login at:
                                 </p>
                                 <p className='text-neutral-700 font-semibold border border-black/20 p-1 px-2 mt-1 text-sm rounded-md'>
-                                    {user.lastLoginAt?.toLocaleString()}
+                                    <RelativeDate date={user.lastLoginAt} fallback='Never' />
                                 </p>
                             </div>
                         </div>

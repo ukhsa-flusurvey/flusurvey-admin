@@ -17,13 +17,13 @@ interface ResponseTableProps {
 
 const constructFilter = (laterThan?: number, earlierThan?: number) => {
     if (laterThan && earlierThan) {
-        return `{"$and":[{"arrivedAt":{"$gt":${laterThan}}},{"arrivedAt":{"$lt":${earlierThan}}}]}`;
+        return `{"$and":[{"arrivedAt":{"$gte":${laterThan}}},{"arrivedAt":{"$lte":${earlierThan}}}]}`;
     }
     if (laterThan) {
-        return `{"arrivedAt":{"$gt":${laterThan}}}`;
+        return `{"arrivedAt":{"$gte":${laterThan}}}`;
     }
     if (earlierThan) {
-        return `{"arrivedAt":{"$lt":${earlierThan}}}`;
+        return `{"arrivedAt":{"$lte":${earlierThan}}}`;
     }
     return undefined;
 }
