@@ -1,0 +1,65 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "flusurvey",
+  "homepage": "https://github.com/ukhsa-flusurvey/flusurvey-admin",
+  "items": [
+    {
+      "name": "signup-campaigns-core",
+      "type": "registry:lib",
+      "title": "Signup campaigns: core",
+      "description": "Schemas, read queries and the welcome box, shared by the flusurvey admin and webapp. Source: registry/signup-campaigns in flusurvey-admin.",
+      "dependencies": ["zod@^4", "mongodb@^7", "react-markdown@^9", "server-only"],
+      "files": [
+        {
+          "path": "registry/signup-campaigns/schemas.ts",
+          "type": "registry:lib",
+          "target": "lib/signup-campaigns/schemas.ts"
+        },
+        {
+          "path": "registry/signup-campaigns/model.ts",
+          "type": "registry:lib",
+          "target": "lib/signup-campaigns/model.ts"
+        },
+        {
+          "path": "registry/signup-campaigns/queries.ts",
+          "type": "registry:lib",
+          "target": "lib/signup-campaigns/queries.ts"
+        },
+        {
+          "path": "registry/signup-campaigns/welcome-box.tsx",
+          "type": "registry:component",
+          "target": "components/signup-campaigns/welcome-box.tsx"
+        }
+      ]
+    },
+    {
+      "name": "signup-campaigns-admin",
+      "type": "registry:lib",
+      "title": "Signup campaigns: admin",
+      "description": "Writes with revisions, archive and restore, image checks and index setup. Install together with signup-campaigns-core.",
+      "dependencies": ["mongodb@^7", "sharp@^0.35", "server-only"],
+      "files": [
+        {
+          "path": "registry/signup-campaigns/campaign-changes.ts",
+          "type": "registry:lib",
+          "target": "lib/signup-campaigns/campaign-changes.ts"
+        },
+        {
+          "path": "registry/signup-campaigns/admin-queries.ts",
+          "type": "registry:lib",
+          "target": "lib/signup-campaigns/admin-queries.ts"
+        },
+        {
+          "path": "registry/signup-campaigns/images.ts",
+          "type": "registry:lib",
+          "target": "lib/signup-campaigns/images.ts"
+        },
+        {
+          "path": "registry/signup-campaigns/indexes.ts",
+          "type": "registry:lib",
+          "target": "lib/signup-campaigns/indexes.ts"
+        }
+      ]
+    }
+  ]
+}

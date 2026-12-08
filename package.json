@@ -9,7 +9,11 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "oxfmt .",
-    "format:check": "oxfmt --check ."
+    "format:check": "oxfmt --check .",
+    "test": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "registry:build": "pnpm dlx shadcn@4.24.1 build --output registry/r && oxfmt registry/r",
+    "registry:check": "pnpm registry:build && git diff --exit-code -- registry/r && test -z \"$(git ls-files --others --exclude-standard -- registry/r)\""
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
@@ -61,6 +65,7 @@
     "js-yaml": "^4.3.2",
     "lucide-react": "^1.52.0",
     "monaco-editor": "^0.49.0",
+    "mongodb": "^7.10.0",
     "next": "16.5.0",
     "next-auth": "5.0.0-beta.32",
     "next-themes": "^0.4.6",
@@ -80,6 +85,7 @@
     "rehype-slug": "^6.0.0",
     "remark-gfm": "^4.0.0",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "sonner": "^1.7.2",
     "superjson": "^2.2.7",
     "survey-engine": "^1.4.3",
@@ -103,7 +109,8 @@
     "eslint-config-next": "16.5.0",
     "oxfmt": "^0.81.0",
     "postcss": "^8.5.28",
-    "tailwindcss": "^3.4.19"
+    "tailwindcss": "^3.4.19",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.8.1"
 }
