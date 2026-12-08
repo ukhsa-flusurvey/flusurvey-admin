@@ -19,7 +19,7 @@ export const campaignRevisionsCollection = (db: Db): Collection<CampaignRevision
 export const campaignImagesCollection = (db: Db): Collection<CampaignImageDoc> =>
   db.collection<CampaignImageDoc>(SIGNUP_CAMPAIGN_COLLECTIONS.images);
 
-/** What the signup page needs of a live campaign. */
+/** What the webapp's signup page reads of a live campaign. */
 export type LiveCampaign = Pick<
   Campaign,
   "key" | "status" | "validFrom" | "validUntil" | "content"
@@ -27,7 +27,8 @@ export type LiveCampaign = Pick<
 
 /**
  * Campaigns that are active at `now`: not a draft, not archived, inside their validity window.
- * Meant to be cached as one list; check each entry again with `findLiveCampaign` when using it.
+ * The webapp runs the same query with its own code; this copy shows what the contract means and
+ * lets the integration tests check that the admin's writes produce documents it finds.
  */
 export async function getLiveCampaigns(db: Db, now: Date = new Date()): Promise<LiveCampaign[]> {
   return campaignsCollection(db)

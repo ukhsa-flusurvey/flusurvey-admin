@@ -2,11 +2,11 @@
 
 The admin's storage for signup campaigns: event flags (`utm_campaign` at signup) with an optional welcome box, which researchers manage here and the flusurvey webapp reads from MongoDB. Flusurvey only for now.
 
-The webapp doesn't share this code. It has its own small read side: a read-only schema, the query for live campaigns and its own copy of the welcome box. The MongoDB documents described under [Data](#data) are the contract between the two apps, so a change to them needs a matching change in the webapp.
+The webapp doesn't share this code. It gets its own small read side (CAMP-11): a read-only schema, the query for live campaigns and its own copy of the welcome box. The MongoDB documents described under [Data](#data) are the contract between the two apps, so a change to them needs a matching change in the webapp.
 
 - `schemas.ts`: zod schemas and types for campaigns, revisions, images and the export file.
-- `model.ts`: campaign state (draft, scheduled, active, expired, archived), key normalization, `findLiveCampaign` for a cached list.
-- `queries.ts` (server only): collection names, `getLiveCampaigns`, `getCampaignImage`.
+- `model.ts`: campaign state (draft, scheduled, active, expired, archived).
+- `queries.ts` (server only): collection names, `getCampaignImage`, and `getLiveCampaigns`, the query the webapp runs for live campaigns, kept here for the integration tests.
 - `campaign-changes.ts`: the rules for changing a campaign, without a database: the next revision for create, update, archive and restore, the revision check, and the revision record.
 - `admin-queries.ts` (server only): the writes for those changes, each with its revision; listing campaigns and revisions.
 - `images.ts` (server only): checks an upload (PNG, JPEG or WebP by its first bytes, at most 5 MB), re-encodes it with `sharp` (upright, at most 1200 px, no metadata) and refuses results over 300 KB. The image ID is the sha256 of the stored bytes.

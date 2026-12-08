@@ -99,7 +99,7 @@ export function CampaignWelcomeBox({ content, imageSrc }: CampaignWelcomeBoxProp
         )}
       </div>
       {showImage && (
-        // eslint-disable-next-line @next/next/no-img-element -- shared with apps that may not use next/image
+        // eslint-disable-next-line @next/next/no-img-element -- the box only gets the image ID, and next/image needs its size
         <img src={imageSrc} alt={imageAlt} className="max-w-[220px] h-auto shrink-0" />
       )}
     </section>
