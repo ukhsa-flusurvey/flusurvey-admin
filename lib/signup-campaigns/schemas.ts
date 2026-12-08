@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// Shared by the flusurvey admin and webapp through the signup-campaigns registry
-// (registry/signup-campaigns in flusurvey-admin). Change it there, then reinstall it in the apps.
+// The campaign documents as the admin stores them. The webapp reads the same documents with its own
+// read-only schema, so a change here needs a matching change there (see README.md).
 
 export const CAMPAIGN_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const CAMPAIGN_KEY_MAX_LENGTH = 40;

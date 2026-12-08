@@ -11,9 +11,7 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "test": "vitest run --project unit",
-    "test:integration": "vitest run --project integration",
-    "registry:build": "pnpm dlx shadcn@4.24.1 build --output registry/r && oxfmt registry/r",
-    "registry:check": "pnpm registry:build && git diff --exit-code -- registry/r && test -z \"$(git ls-files --others --exclude-standard -- registry/r)\""
+    "test:integration": "vitest run --project integration"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",

@@ -1,17 +1,12 @@
 import Markdown, { type Components } from "react-markdown";
+import type { CampaignLocaleContent } from "@/lib/signup-campaigns/schemas";
 
-// Renders on the server (webapp signup page) and in the browser (admin preview), so no hooks and
-// no framework-specific components. Installed under components/ so Tailwind sees its classes;
-// it imports nothing from lib/signup-campaigns, and its content type matches CampaignLocaleContent.
+// The admin preview of the box on the webapp's signup page. The webapp has its own copy of the box;
+// keep the two in step (see lib/signup-campaigns/README.md). No hooks, so it renders on the server
+// and in the browser. It lives under components/ so Tailwind sees its classes.
 
-/** One locale's welcome box; the same shape as `CampaignLocaleContent` in schemas.ts. */
-export interface WelcomeBoxContent {
-  lang: string;
-  headline: string;
-  bodyMarkdown: string;
-  imageId?: string;
-  imageAlt?: string;
-}
+/** One locale's welcome box. */
+export type WelcomeBoxContent = CampaignLocaleContent;
 
 /** Markdown elements a welcome box may use. Anything else is unwrapped to its text. */
 export const WELCOME_BOX_ALLOWED_ELEMENTS = [

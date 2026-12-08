@@ -4,10 +4,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
+      "@": fileURLToPath(new URL(".", import.meta.url)),
       // server-only throws outside React Server Components; tests run the server code directly.
-      "server-only": fileURLToPath(
-        new URL("./registry/signup-campaigns/test/server-only-stub.ts", import.meta.url),
-      ),
+      "server-only": fileURLToPath(new URL("./test/server-only-stub.ts", import.meta.url)),
     },
   },
   test: {
@@ -18,16 +17,16 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["registry/**/*.test.{ts,tsx}"],
-          exclude: ["registry/**/*.integration.test.ts"],
+          include: ["{lib,components}/signup-campaigns/**/*.test.{ts,tsx}"],
+          exclude: ["**/*.integration.test.ts"],
         },
       },
       {
-        // `pnpm test:integration`: needs MONGODB_TEST_URI (see registry/signup-campaigns/test/mongo.ts).
+        // `pnpm test:integration`: needs MONGODB_TEST_URI (see lib/signup-campaigns/test/mongo.ts).
         extends: true,
         test: {
           name: "integration",
-          include: ["registry/**/*.integration.test.ts"],
+          include: ["lib/signup-campaigns/**/*.integration.test.ts"],
           testTimeout: 30_000,
           hookTimeout: 30_000,
         },

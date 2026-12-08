@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WelcomeBoxContent } from "./welcome-box";
 import {
-  type CampaignLocaleContent,
   CAMPAIGN_EXPORT_FORMAT,
   campaignExportSchema,
   campaignKeySchema,
@@ -147,8 +145,3 @@ describe("campaignExportSchema", () => {
     expect(campaignExportSchema.safeParse({ ...file, format: "other" }).success).toBe(false);
   });
 });
-
-// The welcome box declares its own content type so it can live under components/; keep them in step.
-type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const sameContentType: Same<WelcomeBoxContent, CampaignLocaleContent> = true;
-void sameContentType;
