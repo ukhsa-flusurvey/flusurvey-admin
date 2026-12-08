@@ -20,8 +20,8 @@ with the same query string.
 
 Send a valid service account API key:
 
-| Header       | Required | Description        |
-|-------------|----------|--------------------|
+| Header      | Required | Description         |
+| ----------- | -------- | ------------------- |
 | `X-API-Key` | Yes      | Service account key |
 
 The server also sends `X-Instance-ID` to the management API using the app’s `INSTANCE_ID` environment variable. That variable must be set on the Next.js host; callers do not supply it on this route.
@@ -30,12 +30,12 @@ The server also sends `X-Instance-ID` to the management API using the app’s `I
 
 Parameters are passed through to the management API. The in-app exporter uses the following (use the same names unless your API contract differs):
 
-| Parameter    | Description |
-|-------------|-------------|
-| `surveyKey` | Survey to export |
-| `format`    | `json` or `csv` |
+| Parameter   | Description                   |
+| ----------- | ----------------------------- |
+| `surveyKey` | Survey to export              |
+| `format`    | `json` or `csv`               |
 | `language`  | Locale code (e.g. `en`, `nl`) |
-| `shortKeys` | `true` or `false` |
+| `shortKeys` | `true` or `false`             |
 
 Example:
 
@@ -53,11 +53,11 @@ Example:
 
 ## Error responses
 
-| Status | Meaning |
-|--------|---------|
-| `400`  | Invalid `studyKey` — JSON body: `{ "error": "Invalid studyKey parameter." }` |
-| `401`  | Missing `X-API-Key` — JSON: `{ "error": "Missing X-API-Key header." }` |
-| `500`  | `INSTANCE_ID` not configured on the app — JSON: `{ "error": "INSTANCE_ID is not configured." }` |
+| Status | Meaning                                                                                             |
+| ------ | --------------------------------------------------------------------------------------------------- |
+| `400`  | Invalid `studyKey` — JSON body: `{ "error": "Invalid studyKey parameter." }`                        |
+| `401`  | Missing `X-API-Key` — JSON: `{ "error": "Missing X-API-Key header." }`                              |
+| `500`  | `INSTANCE_ID` not configured on the app — JSON: `{ "error": "INSTANCE_ID is not configured." }`     |
 | `502`  | Proxy could not reach the management API — JSON: `{ "error": "Failed to reach upstream service." }` |
 
 For upstream errors (e.g. `403`, `404`, `422`), the proxy returns the management API’s status and body.

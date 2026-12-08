@@ -1,4 +1,4 @@
-import type { AdminModule } from './types';
+import type { AdminModule } from "./types";
 
 /*
  * Platform-owned: case-admin keeps this list empty, and each platform copy fills in its own

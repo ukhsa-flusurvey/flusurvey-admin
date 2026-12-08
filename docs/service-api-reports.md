@@ -20,9 +20,9 @@ The proxy forwards the request, including its query string, to:
 
 Send the service account API key in the `X-API-Key` header:
 
-| Header | Required | Description |
-| --- | --- | --- |
-| `X-API-Key` | Yes | Service account API key |
+| Header      | Required | Description             |
+| ----------- | -------- | ----------------------- |
+| `X-API-Key` | Yes      | Service account API key |
 
 The app adds the `X-Instance-ID` header from its `INSTANCE_ID` environment variable. Callers do not provide this header.
 
@@ -30,14 +30,14 @@ The app adds the `X-Instance-ID` header from its `INSTANCE_ID` environment varia
 
 All query parameters are forwarded unchanged to the Management API. The report explorer supports these parameters:
 
-| Parameter | Description |
-| --- | --- |
-| `reportKey` | Filter results to a report key. |
-| `pid` | Filter results to a participant ID. |
-| `from` | Include reports from this Unix timestamp (seconds). |
-| `until` | Include reports up to this Unix timestamp (seconds). |
-| `page` | Page number to return. |
-| `limit` | Maximum reports per page. |
+| Parameter   | Description                                          |
+| ----------- | ---------------------------------------------------- |
+| `reportKey` | Filter results to a report key.                      |
+| `pid`       | Filter results to a participant ID.                  |
+| `from`      | Include reports from this Unix timestamp (seconds).  |
+| `until`     | Include reports up to this Unix timestamp (seconds). |
+| `page`      | Page number to return.                               |
+| `limit`     | Maximum reports per page.                            |
 
 For example:
 
@@ -57,12 +57,12 @@ The proxy does not transform the Management API response:
 
 ## Error responses
 
-| Status | Meaning |
-| --- | --- |
-| `400` | Invalid `studyKey`; JSON body: `{ "error": "Invalid studyKey parameter." }` |
-| `401` | Missing `X-API-Key`; JSON body: `{ "error": "Missing X-API-Key header." }` |
-| `500` | `INSTANCE_ID` is not configured in the app; JSON body: `{ "error": "INSTANCE_ID is not configured." }` |
-| `502` | The proxy could not reach the Management API; JSON body: `{ "error": "Failed to reach upstream service." }` |
+| Status | Meaning                                                                                                     |
+| ------ | ----------------------------------------------------------------------------------------------------------- |
+| `400`  | Invalid `studyKey`; JSON body: `{ "error": "Invalid studyKey parameter." }`                                 |
+| `401`  | Missing `X-API-Key`; JSON body: `{ "error": "Missing X-API-Key header." }`                                  |
+| `500`  | `INSTANCE_ID` is not configured in the app; JSON body: `{ "error": "INSTANCE_ID is not configured." }`      |
+| `502`  | The proxy could not reach the Management API; JSON body: `{ "error": "Failed to reach upstream service." }` |
 
 For upstream errors such as `403`, `404`, or validation errors, the proxy returns the upstream status and body unchanged.
 

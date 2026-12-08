@@ -1,10 +1,38 @@
 import { ItemComponentRole } from "@/components/survey-editor/components/types";
-import { getLocalizedString } from '@/utils/localizedStrings';
+import { getLocalizedString } from "@/utils/localizedStrings";
 import { getUniqueRandomKey } from "@/components/survey-editor/utils/new-item-init";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Binary, Calendar, Check, CircleHelp, ClipboardIcon, Clock, CopyIcon, MoveIcon, PanelBottomClose, PanelLeftCloseIcon, PanelRightCloseIcon, PanelTopCloseIcon, Plus, SquareChevronDown, TextCursorInput, Type, XCircle } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Binary,
+  Calendar,
+  Check,
+  CircleHelp,
+  ClipboardIcon,
+  Clock,
+  CopyIcon,
+  MoveIcon,
+  PanelBottomClose,
+  PanelLeftCloseIcon,
+  PanelRightCloseIcon,
+  PanelTopCloseIcon,
+  Plus,
+  SquareChevronDown,
+  TextCursorInput,
+  Type,
+  XCircle,
+} from "lucide-react";
 import { ItemComponent, ItemGroupComponent, SurveySingleItem } from "survey-engine/data_types";
 import TextInputContentConfig from "./text-input-content-config";
 import NumberInputContentConfig from "./number-input-content-config";
@@ -12,836 +40,1051 @@ import DateInputContentConfig from "./date-input-content-config";
 import TimeInputContentConfig from "./time-input-content-config";
 import DropdownContentConfig from "./dropdown-content-config";
 import React from "react";
-import { MatrixCellType, MatrixRowType } from "@/components/survey-renderer/SurveySingleItemView/ResponseComponent/InputTypes/Matrix";
+import {
+  MatrixCellType,
+  MatrixRowType,
+} from "@/components/survey-renderer/SurveySingleItemView/ResponseComponent/InputTypes/Matrix";
 import { SimpleTextViewContentEditor } from "./text-view-content-editor";
 import { cn } from "@/lib/utils";
-import { ContextMenu, ContextMenuContent, ContextMenuSubContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubTrigger, ContextMenuTrigger } from "@/components/ui/context-menu";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuSubContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import { useCopyToClipboard } from "usehooks-ts";
 import { useSurveyEditorCtx } from "@/components/survey-editor/surveyEditorContext";
 import { PopoverKeyBadge } from "../../KeyBadge";
 
-
 interface MatrixProps {
-    surveyItem: SurveySingleItem;
-    onUpdateSurveyItem: (item: SurveySingleItem) => void;
+  surveyItem: SurveySingleItem;
+  onUpdateSurveyItem: (item: SurveySingleItem) => void;
 }
 
-type MatrixAction = 'add-row-above' | 'add-row-below' | 'add-column-before' | 'add-column-after' | 'delete-row' | 'delete-column' | 'copy' | 'paste' | 'move-right' | 'move-left' | 'move-up' | 'move-down';
+type MatrixAction =
+  | "add-row-above"
+  | "add-row-below"
+  | "add-column-before"
+  | "add-column-after"
+  | "delete-row"
+  | "delete-column"
+  | "copy"
+  | "paste"
+  | "move-right"
+  | "move-left"
+  | "move-up"
+  | "move-down";
 
 const OverviewMatrixCellContent: React.FC<{
-    cell: ItemComponent,
-    isSelected: boolean,
-    hideKey?: boolean,
-    highlightKey?: boolean,
-    hideIcon?: boolean,
-    context: 'header' | 'row' | 'cell',
-    allOtherKeys?: string[],
-    onAction: (action: MatrixAction) => void,
-    onKeyChange: (oldKey: string, newKey: string, item: ItemComponent) => void
-}> = ({ cell, isSelected, hideKey, highlightKey, hideIcon, context, allOtherKeys, onAction, onKeyChange }) => {
-    const { selectedLanguage } = useSurveyEditorCtx();
-    const icon = (cell: ItemComponent) => {
-        switch (cell.role) {
-            case MatrixCellType.Dropdown:
-                return <SquareChevronDown size={16} />;
-            case MatrixRowType.ResponseRow:
-            case MatrixCellType.Text:
-                return <Type size={16} />;
-            case MatrixCellType.TextInput:
-                return <TextCursorInput size={16} />;
-            case MatrixCellType.NumberInput:
-                return <Binary size={16} />;
-            case MatrixCellType.DateInput:
-                return <Calendar size={16} />;
-            case MatrixCellType.TimeInput:
-                return <Clock size={16} />;
-            case MatrixCellType.Checkbox:
-                return <Check size={16} />;
-            default:
-                return <CircleHelp size={16} />;
-        }
+  cell: ItemComponent;
+  isSelected: boolean;
+  hideKey?: boolean;
+  highlightKey?: boolean;
+  hideIcon?: boolean;
+  context: "header" | "row" | "cell";
+  allOtherKeys?: string[];
+  onAction: (action: MatrixAction) => void;
+  onKeyChange: (oldKey: string, newKey: string, item: ItemComponent) => void;
+}> = ({
+  cell,
+  isSelected,
+  hideKey,
+  highlightKey,
+  hideIcon,
+  context,
+  allOtherKeys,
+  onAction,
+  onKeyChange,
+}) => {
+  const { selectedLanguage } = useSurveyEditorCtx();
+  const icon = (cell: ItemComponent) => {
+    switch (cell.role) {
+      case MatrixCellType.Dropdown:
+        return <SquareChevronDown size={16} />;
+      case MatrixRowType.ResponseRow:
+      case MatrixCellType.Text:
+        return <Type size={16} />;
+      case MatrixCellType.TextInput:
+        return <TextCursorInput size={16} />;
+      case MatrixCellType.NumberInput:
+        return <Binary size={16} />;
+      case MatrixCellType.DateInput:
+        return <Calendar size={16} />;
+      case MatrixCellType.TimeInput:
+        return <Clock size={16} />;
+      case MatrixCellType.Checkbox:
+        return <Check size={16} />;
+      default:
+        return <CircleHelp size={16} />;
     }
-    return (
-        <ContextMenu>
-            <ContextMenuTrigger>
-                <div className={cn(
-                    "flex flex-row items-center gap-2 h-5 box-content",
-                    'p-2 hover:bg-gray-100 cursor-pointer overflow-ellipsis whitespace-nowrap overflow-hidden',
-                    {
-                        'bg-secondary ring ring-primary ring-inset': isSelected,
-                    }
-                )}>
-                    {!hideIcon && <span className="text-muted-foreground">{icon(cell)}</span>}
-                    {!hideKey && (
-                        <PopoverKeyBadge
-                            itemKey={cell.key ?? ''}
-                            isHighlighted={isSelected || (highlightKey ?? false)}
-                            allOtherKeys={allOtherKeys ?? []}
-                            onKeyChange={(newKey) => {
-                                if (newKey) {
-                                    const newCell = {
-                                        ...cell,
-                                        key: newKey,
-                                    };
-                                    onKeyChange(cell.key ?? '', newKey, newCell);
-                                }
-                            }}
-                        />
-                    )}
-                    <p className="text-sm">{getLocalizedString(cell.content, selectedLanguage)}</p>
-                </div>
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-                {context !== 'cell' && <>
-                    <ContextMenuSub>
-                        <ContextMenuSubTrigger>
-                            <span className="text-muted-foreground mr-2" ><MoveIcon size={16} /></span>
-                            Move
-                        </ContextMenuSubTrigger>
-                        <ContextMenuSubContent>
-                            {context === 'header' && <>
-                                <ContextMenuItem onClick={() => { onAction('move-right') }}>
-                                    <span className="text-muted-foreground mr-2" ><ArrowRight size={16} /></span>
-                                    Right
-                                </ContextMenuItem>
-                                <ContextMenuItem onClick={() => { onAction('move-left') }}>
-                                    <span className="text-muted-foreground mr-2" ><ArrowLeft size={16} /></span>
-                                    Left
-                                </ContextMenuItem>
-                            </>}
-                            {context === 'row' && <>
-                                <ContextMenuItem onClick={() => { onAction('move-up') }}>
-                                    <span className="text-muted-foreground mr-2" ><ArrowUp size={16} /></span>
-                                    Up
-                                </ContextMenuItem>
-                                <ContextMenuItem onClick={() => { onAction('move-down') }}>
-                                    <span className="text-muted-foreground mr-2" ><ArrowDown size={16} /></span>
-                                    Down
-                                </ContextMenuItem>
-                            </>}
-                        </ContextMenuSubContent>
-                    </ContextMenuSub>
-                    <ContextMenuSeparator />
-                </>}
+  };
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger>
+        <div
+          className={cn(
+            "flex flex-row items-center gap-2 h-5 box-content",
+            "p-2 hover:bg-gray-100 cursor-pointer overflow-ellipsis whitespace-nowrap overflow-hidden",
+            {
+              "bg-secondary ring ring-primary ring-inset": isSelected,
+            },
+          )}
+        >
+          {!hideIcon && <span className="text-muted-foreground">{icon(cell)}</span>}
+          {!hideKey && (
+            <PopoverKeyBadge
+              itemKey={cell.key ?? ""}
+              isHighlighted={isSelected || (highlightKey ?? false)}
+              allOtherKeys={allOtherKeys ?? []}
+              onKeyChange={(newKey) => {
+                if (newKey) {
+                  const newCell = {
+                    ...cell,
+                    key: newKey,
+                  };
+                  onKeyChange(cell.key ?? "", newKey, newCell);
+                }
+              }}
+            />
+          )}
+          <p className="text-sm">{getLocalizedString(cell.content, selectedLanguage)}</p>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        {context !== "cell" && (
+          <>
+            <ContextMenuSub>
+              <ContextMenuSubTrigger>
+                <span className="text-muted-foreground mr-2">
+                  <MoveIcon size={16} />
+                </span>
+                Move
+              </ContextMenuSubTrigger>
+              <ContextMenuSubContent>
+                {context === "header" && (
+                  <>
+                    <ContextMenuItem
+                      onClick={() => {
+                        onAction("move-right");
+                      }}
+                    >
+                      <span className="text-muted-foreground mr-2">
+                        <ArrowRight size={16} />
+                      </span>
+                      Right
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      onClick={() => {
+                        onAction("move-left");
+                      }}
+                    >
+                      <span className="text-muted-foreground mr-2">
+                        <ArrowLeft size={16} />
+                      </span>
+                      Left
+                    </ContextMenuItem>
+                  </>
+                )}
+                {context === "row" && (
+                  <>
+                    <ContextMenuItem
+                      onClick={() => {
+                        onAction("move-up");
+                      }}
+                    >
+                      <span className="text-muted-foreground mr-2">
+                        <ArrowUp size={16} />
+                      </span>
+                      Up
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      onClick={() => {
+                        onAction("move-down");
+                      }}
+                    >
+                      <span className="text-muted-foreground mr-2">
+                        <ArrowDown size={16} />
+                      </span>
+                      Down
+                    </ContextMenuItem>
+                  </>
+                )}
+              </ContextMenuSubContent>
+            </ContextMenuSub>
+            <ContextMenuSeparator />
+          </>
+        )}
 
-                {context === 'header' && <ContextMenuGroup >
-                    <ContextMenuItem onClick={() => { onAction('add-column-before') }}>
-                        <span className="text-muted-foreground mr-2" ><PanelLeftCloseIcon size={16} /></span>
-                        Add column before
-                    </ContextMenuItem>
-                    <ContextMenuItem onClick={() => { onAction('add-column-after') }}>
-                        <span className="text-muted-foreground mr-2" ><PanelRightCloseIcon size={16} /></span>
-                        Add column after
-                    </ContextMenuItem>
-                    <ContextMenuItem onClick={() => { onAction('delete-column') }}>
-                        <span className="text-muted-foreground mr-2" ><XCircle size={16} /></span>
-                        Delete column
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                </ContextMenuGroup>}
+        {context === "header" && (
+          <ContextMenuGroup>
+            <ContextMenuItem
+              onClick={() => {
+                onAction("add-column-before");
+              }}
+            >
+              <span className="text-muted-foreground mr-2">
+                <PanelLeftCloseIcon size={16} />
+              </span>
+              Add column before
+            </ContextMenuItem>
+            <ContextMenuItem
+              onClick={() => {
+                onAction("add-column-after");
+              }}
+            >
+              <span className="text-muted-foreground mr-2">
+                <PanelRightCloseIcon size={16} />
+              </span>
+              Add column after
+            </ContextMenuItem>
+            <ContextMenuItem
+              onClick={() => {
+                onAction("delete-column");
+              }}
+            >
+              <span className="text-muted-foreground mr-2">
+                <XCircle size={16} />
+              </span>
+              Delete column
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+          </ContextMenuGroup>
+        )}
 
-                {context === 'row' && <ContextMenuGroup >
-                    <ContextMenuItem onClick={() => { onAction('add-row-above') }}>
-                        <span className="text-muted-foreground mr-2" ><PanelTopCloseIcon size={16} /></span>
-                        Add row above
-                    </ContextMenuItem>
-                    <ContextMenuItem onClick={() => { onAction('add-row-below') }}>
-                        <span className="text-muted-foreground mr-2" ><PanelBottomClose size={16} /></span>
-                        Add row below
-                    </ContextMenuItem>
-                    <ContextMenuItem onClick={() => { onAction('delete-row') }}>
-                        <span className="text-muted-foreground mr-2" ><XCircle size={16} /></span>
-                        Delete row
-                    </ContextMenuItem>
-                    <ContextMenuSeparator />
-                </ContextMenuGroup>}
+        {context === "row" && (
+          <ContextMenuGroup>
+            <ContextMenuItem
+              onClick={() => {
+                onAction("add-row-above");
+              }}
+            >
+              <span className="text-muted-foreground mr-2">
+                <PanelTopCloseIcon size={16} />
+              </span>
+              Add row above
+            </ContextMenuItem>
+            <ContextMenuItem
+              onClick={() => {
+                onAction("add-row-below");
+              }}
+            >
+              <span className="text-muted-foreground mr-2">
+                <PanelBottomClose size={16} />
+              </span>
+              Add row below
+            </ContextMenuItem>
+            <ContextMenuItem
+              onClick={() => {
+                onAction("delete-row");
+              }}
+            >
+              <span className="text-muted-foreground mr-2">
+                <XCircle size={16} />
+              </span>
+              Delete row
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+          </ContextMenuGroup>
+        )}
 
-
-                <ContextMenuGroup>
-                    <ContextMenuItem onClick={() => { onAction('copy') }}>
-                        <span className="text-muted-foreground mr-2" ><CopyIcon size={16} /></span>
-                        Copy content
-                    </ContextMenuItem>
-                    <ContextMenuItem onClick={() => { onAction('paste') }}>
-                        <span className="text-muted-foreground mr-2" ><ClipboardIcon size={16} /></span>
-                        Paste
-                    </ContextMenuItem>
-                </ContextMenuGroup>
-            </ContextMenuContent>
-        </ContextMenu>
-    );
-}
+        <ContextMenuGroup>
+          <ContextMenuItem
+            onClick={() => {
+              onAction("copy");
+            }}
+          >
+            <span className="text-muted-foreground mr-2">
+              <CopyIcon size={16} />
+            </span>
+            Copy content
+          </ContextMenuItem>
+          <ContextMenuItem
+            onClick={() => {
+              onAction("paste");
+            }}
+          >
+            <span className="text-muted-foreground mr-2">
+              <ClipboardIcon size={16} />
+            </span>
+            Paste
+          </ContextMenuItem>
+        </ContextMenuGroup>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+};
 
 interface Selection {
-    rowIndex: number;
-    colIndex: number;
+  rowIndex: number;
+  colIndex: number;
 }
 
 const OverviewTable: React.FC<{
-    matrixDef: ItemGroupComponent,
-    selectedElement: Selection | undefined,
-    headerColKeys: string[],
-    usedKeys: string[],
-    onSelectionChange(selection: Selection | undefined): void,
-    onAction: (action: MatrixAction, position: Selection) => void,
-    onKeyChange(oldKey: string, newKey: string, item: ItemComponent): void,
-}> = ({ matrixDef, selectedElement, headerColKeys, usedKeys, onSelectionChange, onAction, onKeyChange }) => {
-
-    const responseRows = matrixDef.items.filter(comp => comp.role === MatrixRowType.ResponseRow) as ItemGroupComponent[];
-    return (
-        <table className="w-full table-fixed">
-            <thead>
-                <tr>
-                    <th className="border-none"></th>
-                    {(matrixDef.items.find(comp => comp.role === MatrixRowType.HeaderRow) as ItemGroupComponent).items.map((header, colIndex) => {
-                        const isColSelected = selectedElement?.colIndex === colIndex;
-                        const isSelected = selectedElement?.rowIndex === -1 && isColSelected;
-                        return (
-                            <th
-                                key={header.key}
-                                className={cn(
-                                    "p-0 border border-border",
-                                    {
-                                        'bg-secondary': isColSelected,
-                                    })}
-                                onClick={() => onSelectionChange({ rowIndex: -1, colIndex })}
-                            >
-                                <OverviewMatrixCellContent
-                                    cell={header}
-                                    isSelected={isSelected}
-                                    highlightKey={isColSelected}
-                                    context="header"
-                                    onAction={(action) => { onAction(action, { rowIndex: -1, colIndex }) }}
-                                    allOtherKeys={usedKeys.filter(k => k !== header.key)}
-                                    onKeyChange={onKeyChange}
-                                />
-                            </th>
-                        );
-                    })}
-
-                </tr>
-            </thead>
-            <tbody>
-                {responseRows.map((row, rowIndex) => {
-                    const isRowSelected = selectedElement?.rowIndex === rowIndex;
-                    return <tr key={row.key}
-                        className={cn({
-                            'bg-secondary': isRowSelected,
-                        })}
-                    >
-                        <th
-                            className="p-0 border border-border"
-                            onClick={() => onSelectionChange({
-                                rowIndex,
-                                colIndex: -1
-                            })}
-                        >
-                            <OverviewMatrixCellContent cell={row}
-                                isSelected={isRowSelected && selectedElement?.colIndex === -1}
-                                highlightKey={isRowSelected}
-                                context="row"
-                                onAction={(action) => { onAction(action, { rowIndex: rowIndex, colIndex: -1 }) }}
-                                allOtherKeys={usedKeys.filter(k => k !== row.key)}
-                                onKeyChange={onKeyChange}
-                            />
-                        </th>
-                        {(row as ItemGroupComponent).items.map((cell, colIndex) => {
-                            const isSelected = selectedElement?.rowIndex === rowIndex && selectedElement?.colIndex === colIndex;
-                            return (
-                                <td key={cell.key}
-                                    className="p-0 border border-border bg-white"
-                                    onClick={() => onSelectionChange({
-                                        rowIndex,
-                                        colIndex
-                                    })}
-                                >
-                                    <OverviewMatrixCellContent
-                                        cell={cell}
-                                        isSelected={isSelected}
-                                        hideKey={headerColKeys[colIndex] === cell.key}
-                                        context="cell"
-                                        onAction={(action) => { onAction(action, { rowIndex: rowIndex, colIndex }) }}
-                                        allOtherKeys={usedKeys.filter(k => k !== cell.key)}
-                                        onKeyChange={onKeyChange}
-                                    />
-                                </td>
-                            )
-                        })}
-                    </tr>
+  matrixDef: ItemGroupComponent;
+  selectedElement: Selection | undefined;
+  headerColKeys: string[];
+  usedKeys: string[];
+  onSelectionChange(selection: Selection | undefined): void;
+  onAction: (action: MatrixAction, position: Selection) => void;
+  onKeyChange(oldKey: string, newKey: string, item: ItemComponent): void;
+}> = ({
+  matrixDef,
+  selectedElement,
+  headerColKeys,
+  usedKeys,
+  onSelectionChange,
+  onAction,
+  onKeyChange,
+}) => {
+  const responseRows = matrixDef.items.filter(
+    (comp) => comp.role === MatrixRowType.ResponseRow,
+  ) as ItemGroupComponent[];
+  return (
+    <table className="w-full table-fixed">
+      <thead>
+        <tr>
+          <th className="border-none"></th>
+          {(
+            matrixDef.items.find(
+              (comp) => comp.role === MatrixRowType.HeaderRow,
+            ) as ItemGroupComponent
+          ).items.map((header, colIndex) => {
+            const isColSelected = selectedElement?.colIndex === colIndex;
+            const isSelected = selectedElement?.rowIndex === -1 && isColSelected;
+            return (
+              <th
+                key={header.key}
+                className={cn("p-0 border border-border", {
+                  "bg-secondary": isColSelected,
                 })}
-            </tbody>
-        </table>
-    );
-}
+                onClick={() => onSelectionChange({ rowIndex: -1, colIndex })}
+              >
+                <OverviewMatrixCellContent
+                  cell={header}
+                  isSelected={isSelected}
+                  highlightKey={isColSelected}
+                  context="header"
+                  onAction={(action) => {
+                    onAction(action, { rowIndex: -1, colIndex });
+                  }}
+                  allOtherKeys={usedKeys.filter((k) => k !== header.key)}
+                  onKeyChange={onKeyChange}
+                />
+              </th>
+            );
+          })}
+        </tr>
+      </thead>
+      <tbody>
+        {responseRows.map((row, rowIndex) => {
+          const isRowSelected = selectedElement?.rowIndex === rowIndex;
+          return (
+            <tr
+              key={row.key}
+              className={cn({
+                "bg-secondary": isRowSelected,
+              })}
+            >
+              <th
+                className="p-0 border border-border"
+                onClick={() =>
+                  onSelectionChange({
+                    rowIndex,
+                    colIndex: -1,
+                  })
+                }
+              >
+                <OverviewMatrixCellContent
+                  cell={row}
+                  isSelected={isRowSelected && selectedElement?.colIndex === -1}
+                  highlightKey={isRowSelected}
+                  context="row"
+                  onAction={(action) => {
+                    onAction(action, { rowIndex: rowIndex, colIndex: -1 });
+                  }}
+                  allOtherKeys={usedKeys.filter((k) => k !== row.key)}
+                  onKeyChange={onKeyChange}
+                />
+              </th>
+              {(row as ItemGroupComponent).items.map((cell, colIndex) => {
+                const isSelected =
+                  selectedElement?.rowIndex === rowIndex && selectedElement?.colIndex === colIndex;
+                return (
+                  <td
+                    key={cell.key}
+                    className="p-0 border border-border bg-white"
+                    onClick={() =>
+                      onSelectionChange({
+                        rowIndex,
+                        colIndex,
+                      })
+                    }
+                  >
+                    <OverviewMatrixCellContent
+                      cell={cell}
+                      isSelected={isSelected}
+                      hideKey={headerColKeys[colIndex] === cell.key}
+                      context="cell"
+                      onAction={(action) => {
+                        onAction(action, { rowIndex: rowIndex, colIndex });
+                      }}
+                      allOtherKeys={usedKeys.filter((k) => k !== cell.key)}
+                      onKeyChange={onKeyChange}
+                    />
+                  </td>
+                );
+              })}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+};
 
-
-const CellEditor: React.FC<{ selectedElement: ItemComponent, onChange(key: string, item: ItemComponent): void }> = ({ selectedElement, onChange }) => {
-    switch (selectedElement.role) {
-        case MatrixCellType.Dropdown:
-            return <DropdownContentConfig component={selectedElement} onChange={(n) => onChange(selectedElement.key!, n)} />
-        case MatrixRowType.ResponseRow:
-        case MatrixCellType.Checkbox:
-        case MatrixCellType.Text:
-            return <SimpleTextViewContentEditor component={selectedElement} onChange={(newComp) => { onChange(selectedElement.key!, newComp); }} hideStyling={true} />;
-        case MatrixCellType.TextInput:
-            return <TextInputContentConfig component={selectedElement} onChange={(n) => onChange(selectedElement.key!, n)} allowMultipleLines={false} />
-        case MatrixCellType.NumberInput:
-            return <NumberInputContentConfig component={selectedElement} onChange={(n) => onChange(selectedElement.key!, n)} />
-        case MatrixCellType.DateInput:
-            return <DateInputContentConfig component={selectedElement} onChange={(n) => onChange(selectedElement.key!, n)} />
-        case MatrixCellType.TimeInput:
-            return <TimeInputContentConfig component={selectedElement} onChange={(n) => onChange(selectedElement.key!, n)} />
-        default:
-            return null;
-    }
-}
+const CellEditor: React.FC<{
+  selectedElement: ItemComponent;
+  onChange(key: string, item: ItemComponent): void;
+}> = ({ selectedElement, onChange }) => {
+  switch (selectedElement.role) {
+    case MatrixCellType.Dropdown:
+      return (
+        <DropdownContentConfig
+          component={selectedElement}
+          onChange={(n) => onChange(selectedElement.key!, n)}
+        />
+      );
+    case MatrixRowType.ResponseRow:
+    case MatrixCellType.Checkbox:
+    case MatrixCellType.Text:
+      return (
+        <SimpleTextViewContentEditor
+          component={selectedElement}
+          onChange={(newComp) => {
+            onChange(selectedElement.key!, newComp);
+          }}
+          hideStyling={true}
+        />
+      );
+    case MatrixCellType.TextInput:
+      return (
+        <TextInputContentConfig
+          component={selectedElement}
+          onChange={(n) => onChange(selectedElement.key!, n)}
+          allowMultipleLines={false}
+        />
+      );
+    case MatrixCellType.NumberInput:
+      return (
+        <NumberInputContentConfig
+          component={selectedElement}
+          onChange={(n) => onChange(selectedElement.key!, n)}
+        />
+      );
+    case MatrixCellType.DateInput:
+      return (
+        <DateInputContentConfig
+          component={selectedElement}
+          onChange={(n) => onChange(selectedElement.key!, n)}
+        />
+      );
+    case MatrixCellType.TimeInput:
+      return (
+        <TimeInputContentConfig
+          component={selectedElement}
+          onChange={(n) => onChange(selectedElement.key!, n)}
+        />
+      );
+    default:
+      return null;
+  }
+};
 
 const EditSection: React.FC<{
-    selectedElement: ItemComponent,
-    isHeaderCell?: boolean,
-    onChange(item: ItemComponent): void
+  selectedElement: ItemComponent;
+  isHeaderCell?: boolean;
+  onChange(item: ItemComponent): void;
 }> = ({ selectedElement, isHeaderCell, onChange }) => {
+  return (
+    <div className="space-y-4">
+      <Separator orientation="horizontal" />
+      {selectedElement && <p className="font-semibold mb-2">Selected Element: </p>}
+      {selectedElement && (
+        <div className="space-y-4">
+          {!isHeaderCell && (
+            <>
+              <div className="flex items-center gap-2" data-no-dnd="true">
+                <p className="w-32 font-semibold text-sm">Cell type</p>
+                <Select
+                  value={selectedElement.role || ""}
+                  disabled={isHeaderCell}
+                  onValueChange={(value) => {
+                    if (value != selectedElement.role && selectedElement.key) {
+                      // Cleanup all contents if the type is changed, except the key
+                      onChange({ role: value, key: selectedElement.key });
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a type..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={MatrixCellType.Dropdown}>Dropdown</SelectItem>
+                    <SelectItem value={MatrixCellType.Text}>Display text / Placeholder</SelectItem>
+                    <SelectItem value={MatrixCellType.TextInput}>Text input</SelectItem>
+                    <SelectItem value={MatrixCellType.NumberInput}>Number input</SelectItem>
+                    <SelectItem value={MatrixCellType.DateInput}>Date input</SelectItem>
+                    <SelectItem value={MatrixCellType.TimeInput}>Time input</SelectItem>
+                    <SelectItem value={MatrixCellType.Checkbox}>Checkbox</SelectItem>
+                    <SelectItem disabled={true} hidden={true} value={MatrixRowType.ResponseRow}>
+                      Response row (text)
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-    return <div className='space-y-4'>
-        <Separator orientation='horizontal' />
-        {selectedElement && <p className='font-semibold mb-2'>Selected Element: </p>}
-        {selectedElement && <div className='space-y-4'>
-            {!isHeaderCell &&
-                <>
-                    <div className='flex items-center gap-2'
-                        data-no-dnd="true"
-                    >
+              <Separator orientation="horizontal" />
+            </>
+          )}
 
-                        <p className='w-32 font-semibold text-sm'>Cell type</p>
-                        <Select
-                            value={selectedElement.role || ''}
-                            disabled={isHeaderCell}
-                            onValueChange={(value) => {
-                                if (value != selectedElement.role && selectedElement.key) {
-                                    // Cleanup all contents if the type is changed, except the key
-                                    onChange({ role: value, key: selectedElement.key });
-                                }
-                            }}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a type..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value={MatrixCellType.Dropdown}>Dropdown</SelectItem>
-                                <SelectItem value={MatrixCellType.Text}>Display text / Placeholder</SelectItem>
-                                <SelectItem value={MatrixCellType.TextInput}>Text input</SelectItem>
-                                <SelectItem value={MatrixCellType.NumberInput}>Number input</SelectItem>
-                                <SelectItem value={MatrixCellType.DateInput}>Date input</SelectItem>
-                                <SelectItem value={MatrixCellType.TimeInput}>Time input</SelectItem>
-                                <SelectItem value={MatrixCellType.Checkbox}>Checkbox</SelectItem>
-                                <SelectItem disabled={true} hidden={true} value={MatrixRowType.ResponseRow}>Response row (text)</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <Separator orientation='horizontal' />
-                </>}
-
-            <CellEditor
-                selectedElement={selectedElement}
-                onChange={function (key: string, item: ItemComponent): void {
-                    onChange(item);
-                }} />
-
-
+          <CellEditor
+            selectedElement={selectedElement}
+            onChange={function (key: string, item: ItemComponent): void {
+              onChange(item);
+            }}
+          />
         </div>
-        }
+      )}
     </div>
-}
+  );
+};
 
 const MatrixEditor: React.FC<MatrixProps> = (props) => {
-    const [selectedElement, setSelectedElement] = React.useState<Selection | undefined>(undefined);
-    const [copiedValue, copyToClipboard] = useCopyToClipboard();
+  const [selectedElement, setSelectedElement] = React.useState<Selection | undefined>(undefined);
+  const [copiedValue, copyToClipboard] = useCopyToClipboard();
 
-    const rgIndex = props.surveyItem.components?.items.findIndex(comp => comp.role === ItemComponentRole.ResponseGroup);
-    if (rgIndex === undefined || rgIndex === -1) {
-        return <p>Response group not found</p>;
+  const rgIndex = props.surveyItem.components?.items.findIndex(
+    (comp) => comp.role === ItemComponentRole.ResponseGroup,
+  );
+  if (rgIndex === undefined || rgIndex === -1) {
+    return <p>Response group not found</p>;
+  }
+  const rg = props.surveyItem.components?.items[rgIndex] as ItemGroupComponent;
+  const matrixIndex = rg.items.findIndex((comp) => comp.role === ItemComponentRole.Matrix);
+  if (matrixIndex === undefined || matrixIndex === -1) {
+    return <p>Matrix not found</p>;
+  }
+
+  const matrixDef = rg.items[matrixIndex] as ItemGroupComponent;
+  let headerRow = matrixDef.items.find(
+    (comp) => comp.role === MatrixRowType.HeaderRow,
+  ) as ItemGroupComponent;
+  if (!headerRow) {
+    headerRow = {
+      items: new Array<ItemComponent>(),
+      role: MatrixRowType.HeaderRow,
+    } as ItemGroupComponent;
+    matrixDef.items.push(headerRow);
+  }
+  const numCols = headerRow.items.length || 0;
+
+  const responseRows = matrixDef.items.filter(
+    (comp) => comp.role === MatrixRowType.ResponseRow,
+  ) as ItemGroupComponent[];
+
+  const rowKeys = responseRows.map((comp) => comp.key) as string[];
+  const headerColKeys = headerRow.items.map((comp) => comp.key) as string[];
+
+  const updateSurveyItemWithNewRg = (matrixItems: ItemComponent[]) => {
+    const newMatrixDef = {
+      ...matrixDef,
+      items: matrixItems,
+    };
+
+    const newRg = {
+      ...rg,
+      items: rg.items.map((comp) => {
+        if (comp.role === ItemComponentRole.Matrix) {
+          return newMatrixDef;
+        }
+        return comp;
+      }),
+    };
+
+    const existingComponents = props.surveyItem.components?.items || [];
+    existingComponents[rgIndex] = newRg;
+
+    const newSurveyItem = {
+      ...props.surveyItem,
+      components: {
+        ...(props.surveyItem.components as ItemGroupComponent),
+        items: existingComponents,
+      },
+    };
+    props.onUpdateSurveyItem(newSurveyItem);
+  };
+
+  const updateTargetComp = (updatedElement: ItemComponent, targetPosition?: Selection) => {
+    if (!targetPosition) return;
+
+    if (targetPosition.rowIndex === -1 && targetPosition.colIndex === -1) {
+      return;
     }
-    const rg = props.surveyItem.components?.items[rgIndex] as ItemGroupComponent;
-    const matrixIndex = rg.items.findIndex(comp => comp.role === ItemComponentRole.Matrix);
-    if (matrixIndex === undefined || matrixIndex === -1) {
-        return <p>Matrix not found</p>;
-    }
 
-    const matrixDef = (rg.items[matrixIndex] as ItemGroupComponent);
-    let headerRow = matrixDef.items.find(comp => comp.role === MatrixRowType.HeaderRow) as ItemGroupComponent;
-    if (!headerRow) {
-        headerRow = { items: new Array<ItemComponent>, role: MatrixRowType.HeaderRow } as ItemGroupComponent
-        matrixDef.items.push(headerRow);
-    }
-    const numCols = headerRow.items.length || 0;
+    let newMatrixItems: ItemComponent[] = [];
+    if (targetPosition.rowIndex === -1) {
+      let updateColKey:
+        | {
+            from: string;
+            to: string;
+          }
+        | undefined = undefined;
 
-    const responseRows = matrixDef.items.filter(comp => comp.role === MatrixRowType.ResponseRow) as ItemGroupComponent[];
-
-    const rowKeys = responseRows.map(comp => comp.key) as string[];
-    const headerColKeys = headerRow.items.map(comp => comp.key) as string[];
-
-
-    const updateSurveyItemWithNewRg = (matrixItems: ItemComponent[]) => {
-        const newMatrixDef = {
-            ...matrixDef,
-            items: matrixItems,
-        };
-
-        const newRg = {
-            ...rg,
-            items: rg.items.map(comp => {
-                if (comp.role === ItemComponentRole.Matrix) {
-                    return newMatrixDef;
+      newMatrixItems = matrixDef.items.map((comp) => {
+        // update header row
+        if (comp.role === MatrixRowType.HeaderRow) {
+          return {
+            ...comp,
+            items: (comp as ItemGroupComponent).items.map((item, colIndex) => {
+              if (colIndex === targetPosition.colIndex) {
+                if (item.key !== updatedElement.key) {
+                  // column key changed, update key for all cells in the column with same key
+                  updateColKey = {
+                    from: item.key ?? "",
+                    to: updatedElement.key ?? "",
+                  };
                 }
-                return comp;
+                return updatedElement;
+              }
+              return item;
             }),
+          };
+        }
+        return comp;
+      });
+
+      if (updateColKey) {
+        newMatrixItems = newMatrixItems.map((comp) => {
+          if (comp.role === MatrixRowType.ResponseRow) {
+            const row = comp as ItemGroupComponent;
+            if (row.items[targetPosition.colIndex].key === updateColKey?.from) {
+              row.items[targetPosition.colIndex].key = updateColKey?.to;
+            }
+            return row;
+          }
+          return comp;
+        });
+      }
+      updateSurveyItemWithNewRg(newMatrixItems);
+      return;
+    }
+
+    const responseRows = matrixDef.items.filter(
+      (comp) => comp.role === MatrixRowType.ResponseRow,
+    ) as ItemGroupComponent[];
+    const headerRow = matrixDef.items.find(
+      (comp) => comp.role === MatrixRowType.HeaderRow,
+    ) as ItemGroupComponent;
+
+    newMatrixItems = [
+      headerRow,
+      ...responseRows.map((row, rowIndex) => {
+        if (targetPosition.rowIndex !== rowIndex) {
+          return row;
+        }
+        if (targetPosition.colIndex === -1) {
+          return {
+            ...updatedElement,
+            items: row.items,
+          };
+        }
+        return {
+          ...row,
+          items: row.items.map((cell, colIndex) => {
+            if (colIndex === targetPosition.colIndex) {
+              return updatedElement;
+            }
+            return cell;
+          }),
         };
+      }),
+    ];
+    updateSurveyItemWithNewRg(newMatrixItems);
+  };
 
-        const existingComponents = props.surveyItem.components?.items || [];
-        existingComponents[rgIndex] = newRg;
+  const addColAt = (targetColIndex: number) => {
+    const newColKey = getUniqueRandomKey(headerColKeys, "");
+    const newHeaderRowKeys = [...headerColKeys];
 
-        const newSurveyItem = {
-            ...props.surveyItem,
-            components: {
-                ...props.surveyItem.components as ItemGroupComponent,
-                items: existingComponents,
+    newHeaderRowKeys.splice(targetColIndex, 0, newColKey);
+
+    const newNumCols = newHeaderRowKeys.length;
+
+    const newMatrixItems = matrixDef.items.map((comp) => {
+      if (comp.role === MatrixRowType.HeaderRow) {
+        const headerRow = comp as ItemGroupComponent;
+        const newHeaderRow = {
+          ...comp,
+          items: Array.from({ length: newNumCols }).map((_v, i) => {
+            if (newColKey === newHeaderRowKeys[i]) {
+              return {
+                key: newHeaderRowKeys[i],
+                role: MatrixCellType.Text,
+              };
+            } else {
+              return headerRow.items.find((item) => item.key === newHeaderRowKeys[i]);
             }
-        }
-        props.onUpdateSurveyItem(newSurveyItem);
+          }),
+        };
+        return newHeaderRow;
+      }
+
+      if (comp.role === MatrixRowType.ResponseRow) {
+        const responseRow = comp as ItemGroupComponent;
+
+        const newResponseRow = {
+          ...comp,
+          items: Array.from({ length: newNumCols }).map((_v, i) => {
+            if (newColKey === newHeaderRowKeys[i]) {
+              return {
+                key: newHeaderRowKeys[i],
+                role: MatrixCellType.Dropdown,
+                items: [],
+                order: {
+                  //TODO: avoid magic strings
+                  name: "sequential",
+                },
+              };
+            } else {
+              return responseRow.items.find((item) => item.key === newHeaderRowKeys[i]);
+            }
+          }),
+        };
+        return newResponseRow;
+      }
+      return comp;
+    });
+    updateSurveyItemWithNewRg(newMatrixItems);
+  };
+
+  const deleteColAt = (targetColIndex: number) => {
+    if (!confirm("Are you sure you want to delete this column?")) {
+      return;
+    }
+    const newHeaderRowKeys = [...headerColKeys];
+    newHeaderRowKeys.splice(targetColIndex, 1);
+
+    if (selectedElement?.colIndex === targetColIndex) {
+      setSelectedElement(undefined);
     }
 
-    const updateTargetComp = (updatedElement: ItemComponent, targetPosition?: Selection) => {
-        if (!targetPosition) return;
+    const newMatrixItems = matrixDef.items.map((comp) => {
+      if (comp.role === MatrixRowType.HeaderRow) {
+        const headerRow = comp as ItemGroupComponent;
+        headerRow.items.splice(targetColIndex, 1);
+        const newHeaderRow = {
+          ...headerRow,
+        };
+        return newHeaderRow;
+      }
 
-        if (targetPosition.rowIndex === -1 && targetPosition.colIndex === -1) {
-            return;
-        }
+      if (comp.role === MatrixRowType.ResponseRow) {
+        const responseRow = comp as ItemGroupComponent;
+        responseRow.items.splice(targetColIndex, 1);
+        const newResponseRow = {
+          ...responseRow,
+        };
+        return newResponseRow;
+      }
+      return comp;
+    });
+    updateSurveyItemWithNewRg(newMatrixItems);
+  };
 
-        let newMatrixItems: ItemComponent[] = [];
-        if (targetPosition.rowIndex === -1) {
-            let updateColKey: {
-                from: string,
-                to: string
-            } | undefined = undefined;
-
-            newMatrixItems = matrixDef.items.map((comp) => {
-                // update header row
-                if (comp.role === MatrixRowType.HeaderRow) {
-                    return {
-                        ...comp,
-                        items: (comp as ItemGroupComponent).items.map((item, colIndex) => {
-                            if (colIndex === targetPosition.colIndex) {
-                                if (item.key !== updatedElement.key) {
-                                    // column key changed, update key for all cells in the column with same key
-                                    updateColKey = {
-                                        from: item.key ?? '',
-                                        to: updatedElement.key ?? ''
-                                    };
-                                }
-                                return updatedElement;
-                            }
-                            return item;
-                        })
-                    }
-                }
-                return comp;
-            })
-
-            if (updateColKey) {
-                newMatrixItems = newMatrixItems.map((comp) => {
-                    if (comp.role === MatrixRowType.ResponseRow) {
-                        const row = comp as ItemGroupComponent;
-                        if (row.items[targetPosition.colIndex].key === updateColKey?.from) {
-                            row.items[targetPosition.colIndex].key = updateColKey?.to;
-                        }
-                        return row;
-                    }
-                    return comp;
-                })
-            }
-            updateSurveyItemWithNewRg(newMatrixItems);
-            return;
-        }
-
-
-        const responseRows = matrixDef.items.filter(comp => comp.role === MatrixRowType.ResponseRow) as ItemGroupComponent[];
-        const headerRow = matrixDef.items.find(comp => comp.role === MatrixRowType.HeaderRow) as ItemGroupComponent;
-
-        newMatrixItems = [headerRow, ...responseRows.map((row, rowIndex) => {
-            if (targetPosition.rowIndex !== rowIndex) {
-                return row;
-            }
-            if (targetPosition.colIndex === -1) {
-                return {
-                    ...updatedElement,
-                    items: row.items,
-                };
-            }
-            return {
-                ...row,
-                items: row.items.map((cell, colIndex) => {
-                    if (colIndex === targetPosition.colIndex) {
-                        return updatedElement;
-                    }
-                    return cell;
-                })
-            }
-        })];
-        updateSurveyItemWithNewRg(newMatrixItems);
+  const moveColAt = (fromColIndex: number, toColIndex: number) => {
+    if (fromColIndex === toColIndex) {
+      return;
+    }
+    if (toColIndex < 0 || headerColKeys.length <= toColIndex) {
+      return;
     }
 
-    const addColAt = (targetColIndex: number) => {
-        const newColKey = getUniqueRandomKey(headerColKeys, "");
-        const newHeaderRowKeys = [...headerColKeys];
+    const newMatrixItems = matrixDef.items.map((comp) => {
+      if (comp.role === MatrixRowType.HeaderRow) {
+        const headerRow = comp as ItemGroupComponent;
+        const item = headerRow.items[fromColIndex];
+        headerRow.items.splice(fromColIndex, 1);
+        headerRow.items.splice(toColIndex, 0, item);
 
-        newHeaderRowKeys.splice(targetColIndex, 0, newColKey);
+        return headerRow;
+      }
 
-        const newNumCols = newHeaderRowKeys.length;
+      if (comp.role === MatrixRowType.ResponseRow) {
+        const responseRow = comp as ItemGroupComponent;
+        const item = responseRow.items[fromColIndex];
+        responseRow.items.splice(fromColIndex, 1);
+        responseRow.items.splice(toColIndex, 0, item);
 
-        const newMatrixItems = matrixDef.items.map(comp => {
-            if (comp.role === MatrixRowType.HeaderRow) {
-                const headerRow = comp as ItemGroupComponent;
-                const newHeaderRow = {
-                    ...comp,
-                    items: Array.from({ length: newNumCols }).map((_v, i) => {
-                        if (newColKey === newHeaderRowKeys[i]) {
-                            return {
-                                key: newHeaderRowKeys[i],
-                                role: MatrixCellType.Text,
-                            }
-                        } else {
-                            return headerRow.items.find(item => item.key === newHeaderRowKeys[i]);
-                        }
-                    })
-                };
-                return newHeaderRow;
-            }
+        return responseRow;
+      }
+      return comp;
+    });
+    updateSurveyItemWithNewRg(newMatrixItems);
+  };
 
-            if (comp.role === MatrixRowType.ResponseRow) {
-                const responseRow = comp as ItemGroupComponent;
+  const addRowAt = (targetRowIndex: number) => {
+    const newRowKey = getUniqueRandomKey(rowKeys, "");
 
-                const newResponseRow = {
-                    ...comp,
-                    items: Array.from({ length: newNumCols }).map((_v, i) => {
-                        if (newColKey === newHeaderRowKeys[i]) {
-                            return {
-                                key: newHeaderRowKeys[i],
-                                role: MatrixCellType.Dropdown,
-                                items: [],
-                                order: {
-                                    //TODO: avoid magic strings
-                                    name: 'sequential'
-                                }
-                            }
-                        } else {
-                            return responseRow.items.find(item => item.key === newHeaderRowKeys[i]);
-                        }
-                    })
-                };
-                return newResponseRow;
-            }
-            return comp;
-        });
-        updateSurveyItemWithNewRg(newMatrixItems);
+    const headerRow = matrixDef.items.find((comp) => comp.role === MatrixRowType.HeaderRow)!;
+    const oldRows = matrixDef.items.filter(
+      (comp) => comp.role === MatrixRowType.ResponseRow,
+    ) as ItemGroupComponent[];
+
+    const newRowKeys = [...rowKeys];
+    newRowKeys.splice(targetRowIndex, 0, newRowKey);
+
+    const newRows = Array.from({ length: newRowKeys.length }).map((_, i) => {
+      const k = newRowKeys[i];
+
+      if (k !== newRowKey) {
+        const row = oldRows.find((row) => row.key === k);
+        if (row) {
+          return row;
+        }
+      }
+      return {
+        key: k,
+        role: MatrixRowType.ResponseRow,
+        items: Array.from({ length: numCols }).map((_, j) => {
+          return {
+            key: headerColKeys[j],
+            role: MatrixCellType.Dropdown,
+            items: [],
+            order: {
+              name: "sequential",
+            },
+          };
+        }),
+      };
+    });
+
+    const newMatrixItems: ItemComponent[] = [headerRow, ...newRows];
+    updateSurveyItemWithNewRg(newMatrixItems);
+  };
+
+  const deleteRowAt = (targetRowIndex: number) => {
+    if (!confirm("Are you sure you want to delete this row?")) {
+      return;
     }
 
-    const deleteColAt = (targetColIndex: number) => {
-        if (!confirm('Are you sure you want to delete this column?')) {
-            return;
-        }
-        const newHeaderRowKeys = [...headerColKeys];
-        newHeaderRowKeys.splice(targetColIndex, 1);
+    const headerRow = matrixDef.items.find((comp) => comp.role === MatrixRowType.HeaderRow)!;
+    const oldRows = matrixDef.items.filter(
+      (comp) => comp.role === MatrixRowType.ResponseRow,
+    ) as ItemGroupComponent[];
+    oldRows.splice(targetRowIndex, 1);
 
-        if (selectedElement?.colIndex === targetColIndex) {
-            setSelectedElement(undefined);
-        }
-
-        const newMatrixItems = matrixDef.items.map(comp => {
-            if (comp.role === MatrixRowType.HeaderRow) {
-                const headerRow = comp as ItemGroupComponent;
-                headerRow.items.splice(targetColIndex, 1);
-                const newHeaderRow = {
-                    ...headerRow,
-
-                };
-                return newHeaderRow;
-            }
-
-            if (comp.role === MatrixRowType.ResponseRow) {
-                const responseRow = comp as ItemGroupComponent;
-                responseRow.items.splice(targetColIndex, 1);
-                const newResponseRow = {
-                    ...responseRow
-                };
-                return newResponseRow;
-            }
-            return comp;
-        });
-        updateSurveyItemWithNewRg(newMatrixItems);
+    if (selectedElement?.rowIndex === targetRowIndex) {
+      setSelectedElement(undefined);
     }
 
-    const moveColAt = (fromColIndex: number, toColIndex: number) => {
-        if (fromColIndex === toColIndex) {
-            return;
-        }
-        if (toColIndex < 0 || headerColKeys.length <= toColIndex) {
-            return;
-        }
+    const newMatrixItems: ItemComponent[] = [headerRow, ...oldRows];
+    updateSurveyItemWithNewRg(newMatrixItems);
+  };
 
-        const newMatrixItems = matrixDef.items.map(comp => {
-            if (comp.role === MatrixRowType.HeaderRow) {
-                const headerRow = comp as ItemGroupComponent;
-                const item = headerRow.items[fromColIndex];
-                headerRow.items.splice(fromColIndex, 1);
-                headerRow.items.splice(toColIndex, 0, item);
-
-                return headerRow;
-            }
-
-            if (comp.role === MatrixRowType.ResponseRow) {
-                const responseRow = comp as ItemGroupComponent;
-                const item = responseRow.items[fromColIndex];
-                responseRow.items.splice(fromColIndex, 1);
-                responseRow.items.splice(toColIndex, 0, item);
-
-                return responseRow;
-            }
-            return comp;
-        });
-        updateSurveyItemWithNewRg(newMatrixItems);
+  const moveRowAt = (fromRowIndex: number, toRowIndex: number) => {
+    if (fromRowIndex === toRowIndex) {
+      return;
+    }
+    if (toRowIndex < 0 || rowKeys.length <= toRowIndex) {
+      return;
     }
 
-    const addRowAt = (targetRowIndex: number) => {
-        const newRowKey = getUniqueRandomKey(rowKeys, "");
+    const headerRow = matrixDef.items.find((comp) => comp.role === MatrixRowType.HeaderRow)!;
+    const oldRows = matrixDef.items.filter(
+      (comp) => comp.role === MatrixRowType.ResponseRow,
+    ) as ItemGroupComponent[];
 
-        const headerRow = (matrixDef.items.find(comp => comp.role === MatrixRowType.HeaderRow))!;
-        const oldRows = (matrixDef.items.filter(comp => comp.role === MatrixRowType.ResponseRow) as ItemGroupComponent[]);
+    const item = oldRows[fromRowIndex];
+    oldRows.splice(fromRowIndex, 1);
+    oldRows.splice(toRowIndex, 0, item);
 
-        const newRowKeys = [...rowKeys];
-        newRowKeys.splice(targetRowIndex, 0, newRowKey);
+    const newMatrixItems: ItemComponent[] = [headerRow, ...oldRows];
+    updateSurveyItemWithNewRg(newMatrixItems);
+  };
 
-        const newRows = Array.from({ length: newRowKeys.length }).map((_, i) => {
-            const k = newRowKeys[i];
-
-            if (k !== newRowKey) {
-                const row = oldRows.find(row => row.key === k);
-                if (row) {
-                    return row;
-                }
-            }
-            return {
-                key: k,
-                role: MatrixRowType.ResponseRow,
-                items: Array.from({ length: numCols }).map((_, j) => {
-                    return {
-                        key: headerColKeys[j],
-                        role: MatrixCellType.Dropdown,
-                        items: [],
-                        order: {
-                            name: 'sequential'
-                        },
-                    }
-                })
-            }
-        });
-
-
-        const newMatrixItems: ItemComponent[] = [headerRow, ...newRows];
-        updateSurveyItemWithNewRg(newMatrixItems);
+  const getItemAt = (position?: Selection): ItemComponent | undefined => {
+    if (position === undefined) {
+      return undefined;
     }
 
-    const deleteRowAt = (targetRowIndex: number) => {
-        if (!confirm('Are you sure you want to delete this row?')) {
-            return;
-        }
-
-        const headerRow = (matrixDef.items.find(comp => comp.role === MatrixRowType.HeaderRow))!;
-        const oldRows = (matrixDef.items.filter(comp => comp.role === MatrixRowType.ResponseRow) as ItemGroupComponent[]);
-        oldRows.splice(targetRowIndex, 1);
-
-        if (selectedElement?.rowIndex === targetRowIndex) {
-            setSelectedElement(undefined);
-        }
-
-        const newMatrixItems: ItemComponent[] = [headerRow, ...oldRows];
-        updateSurveyItemWithNewRg(newMatrixItems);
+    if (position.rowIndex === -1 && position.colIndex === -1) {
+      return undefined;
     }
 
-    const moveRowAt = (fromRowIndex: number, toRowIndex: number) => {
-        if (fromRowIndex === toRowIndex) {
-            return;
-        }
-        if (toRowIndex < 0 || rowKeys.length <= toRowIndex) {
-            return;
-        }
-
-        const headerRow = (matrixDef.items.find(comp => comp.role === MatrixRowType.HeaderRow))!;
-        const oldRows = (matrixDef.items.filter(comp => comp.role === MatrixRowType.ResponseRow) as ItemGroupComponent[]);
-
-        const item = oldRows[fromRowIndex];
-        oldRows.splice(fromRowIndex, 1);
-        oldRows.splice(toRowIndex, 0, item);
-
-        const newMatrixItems: ItemComponent[] = [headerRow, ...oldRows];
-        updateSurveyItemWithNewRg(newMatrixItems);
+    if (position.rowIndex === -1) {
+      return headerRow.items[position.colIndex];
     }
 
-    const getItemAt = (position?: Selection): ItemComponent | undefined => {
-        if (position === undefined) {
-            return undefined;
-        }
-
-        if (position.rowIndex === -1 && position.colIndex === -1) {
-            return undefined;
-        }
-
-        if (position.rowIndex === -1) {
-            return headerRow.items[position.colIndex];
-        }
-
-        if (position.colIndex === -1) {
-            return responseRows[position.rowIndex];
-        }
-
-        return responseRows[position.rowIndex].items[position.colIndex];
-    }
-    const selectedItemComp = getItemAt(selectedElement);
-    const getUsedKeys = (): string[] => {
-        if (selectedItemComp === undefined) {
-            return [];
-        }
-        if (selectedItemComp.role === MatrixRowType.HeaderRow) {
-            return headerColKeys;
-        }
-        if (selectedItemComp.role === MatrixRowType.ResponseRow) {
-            return rowKeys;
-        }
-        if (selectedElement && selectedElement?.rowIndex > -1) {
-            return responseRows[selectedElement.rowIndex].items.map(cell => cell.key!);
-        }
-        return headerColKeys
+    if (position.colIndex === -1) {
+      return responseRows[position.rowIndex];
     }
 
-    const handleCellAction = async (action: MatrixAction, position: Selection) => {
-        const colIndex = position?.colIndex || 0;
-        const rowIndex = position?.rowIndex || 0;
-        switch (action) {
-            case 'copy':
-                await copyToClipboard(JSON.stringify(getItemAt(position)));
-                return;
-            case 'paste':
-                if (copiedValue === null) {
-                    return;
-                }
-                const pastedItem = JSON.parse(copiedValue);
-                if (pastedItem === null) {
-                    return;
-                }
-                const targetItem = getItemAt(position);
-                if (targetItem === undefined) {
-                    return;
-                }
-                if (
-                    position.rowIndex === -1 || position.colIndex === -1 ||
-                    targetItem.role === MatrixRowType.ResponseRow || targetItem.role === MatrixRowType.HeaderRow ||
-                    pastedItem.role === MatrixRowType.ResponseRow || pastedItem.role === MatrixRowType.HeaderRow
-                ) {
-                    const newItem = { ...targetItem };
-                    newItem.content = pastedItem.content;
-                    updateTargetComp(newItem, position);
-                    return;
-                }
-                const newItem = { ...pastedItem };
-                newItem.key = targetItem.key;
-                updateTargetComp(newItem, position);
-                return;
-            case 'add-column-after':
-                addColAt(colIndex + 1);
-                return;
-            case 'add-column-before':
-                addColAt(colIndex);
-                return;
-            case 'delete-column':
-                deleteColAt(colIndex);
-                return;
-            case 'add-row-above':
-                addRowAt(rowIndex);
-                return;
-            case 'add-row-below':
-                addRowAt(rowIndex + 1);
-                return;
-            case 'delete-row':
-                deleteRowAt(rowIndex);
-                return;
-            case 'move-left':
-                moveColAt(colIndex, colIndex - 1);
-                return;
-            case 'move-right':
-                moveColAt(colIndex, colIndex + 1);
-                return;
-            case 'move-up':
-                moveRowAt(rowIndex, rowIndex - 1);
-                return;
-            case 'move-down':
-                moveRowAt(rowIndex, rowIndex + 1);
-                return;
-            default:
-                console.warn('Unknown action: ', action);
-                return;
-        }
+    return responseRows[position.rowIndex].items[position.colIndex];
+  };
+  const selectedItemComp = getItemAt(selectedElement);
+  const getUsedKeys = (): string[] => {
+    if (selectedItemComp === undefined) {
+      return [];
     }
+    if (selectedItemComp.role === MatrixRowType.HeaderRow) {
+      return headerColKeys;
+    }
+    if (selectedItemComp.role === MatrixRowType.ResponseRow) {
+      return rowKeys;
+    }
+    if (selectedElement && selectedElement?.rowIndex > -1) {
+      return responseRows[selectedElement.rowIndex].items.map((cell) => cell.key!);
+    }
+    return headerColKeys;
+  };
 
-    return (
+  const handleCellAction = async (action: MatrixAction, position: Selection) => {
+    const colIndex = position?.colIndex || 0;
+    const rowIndex = position?.rowIndex || 0;
+    switch (action) {
+      case "copy":
+        await copyToClipboard(JSON.stringify(getItemAt(position)));
+        return;
+      case "paste":
+        if (copiedValue === null) {
+          return;
+        }
+        const pastedItem = JSON.parse(copiedValue);
+        if (pastedItem === null) {
+          return;
+        }
+        const targetItem = getItemAt(position);
+        if (targetItem === undefined) {
+          return;
+        }
+        if (
+          position.rowIndex === -1 ||
+          position.colIndex === -1 ||
+          targetItem.role === MatrixRowType.ResponseRow ||
+          targetItem.role === MatrixRowType.HeaderRow ||
+          pastedItem.role === MatrixRowType.ResponseRow ||
+          pastedItem.role === MatrixRowType.HeaderRow
+        ) {
+          const newItem = { ...targetItem };
+          newItem.content = pastedItem.content;
+          updateTargetComp(newItem, position);
+          return;
+        }
+        const newItem = { ...pastedItem };
+        newItem.key = targetItem.key;
+        updateTargetComp(newItem, position);
+        return;
+      case "add-column-after":
+        addColAt(colIndex + 1);
+        return;
+      case "add-column-before":
+        addColAt(colIndex);
+        return;
+      case "delete-column":
+        deleteColAt(colIndex);
+        return;
+      case "add-row-above":
+        addRowAt(rowIndex);
+        return;
+      case "add-row-below":
+        addRowAt(rowIndex + 1);
+        return;
+      case "delete-row":
+        deleteRowAt(rowIndex);
+        return;
+      case "move-left":
+        moveColAt(colIndex, colIndex - 1);
+        return;
+      case "move-right":
+        moveColAt(colIndex, colIndex + 1);
+        return;
+      case "move-up":
+        moveRowAt(rowIndex, rowIndex - 1);
+        return;
+      case "move-down":
+        moveRowAt(rowIndex, rowIndex + 1);
+        return;
+      default:
+        console.warn("Unknown action: ", action);
+        return;
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {matrixDef.items.length > 0 && (
         <div className="space-y-4">
-            {matrixDef.items.length > 0 && <div className='space-y-4'>
-                <p className='font-semibold mb-2'>Overview: </p>
-                <div>
-                    <div className="flex items-center -mr-4">
-                        <OverviewTable
-                            matrixDef={matrixDef}
-                            selectedElement={selectedElement}
-                            onSelectionChange={setSelectedElement}
-                            headerColKeys={headerColKeys}
-                            onAction={handleCellAction}
-                            usedKeys={getUsedKeys()}
-                            onKeyChange={(key: string, newKey: string, item: ItemComponent) => {
-                                if (key !== newKey) {
-                                    updateTargetComp(item, selectedElement);
-                                }
-                            }}
-                        />
-                        <Button className="rounded-full min-h-full" variant={'ghost'} size={'icon'}
-                            onClick={() => {
-                                addColAt(headerColKeys.length);
-                            }}
-                        >
-                            <Plus size={12} />
-                        </Button>
-                    </div>
-                    <div className="flex justify-center">
-                        <Button className="rounded-full" variant={'ghost'} size={'icon'}
-                            onClick={() => {
-                                addRowAt(rowKeys.length);
-                            }}
-                        >
-                            <Plus size={12} />
-                        </Button>
-                    </div>
-                </div>
-            </div>}
-            {selectedItemComp &&
-                <EditSection
-                    selectedElement={selectedItemComp}
-                    isHeaderCell={selectedElement !== undefined && (selectedElement.rowIndex === -1 || selectedElement.colIndex === -1)}
-                    onChange={(item: ItemComponent) => {
-                        updateTargetComp(item, selectedElement);
-                    }}
-                />}
-
+          <p className="font-semibold mb-2">Overview: </p>
+          <div>
+            <div className="flex items-center -mr-4">
+              <OverviewTable
+                matrixDef={matrixDef}
+                selectedElement={selectedElement}
+                onSelectionChange={setSelectedElement}
+                headerColKeys={headerColKeys}
+                onAction={handleCellAction}
+                usedKeys={getUsedKeys()}
+                onKeyChange={(key: string, newKey: string, item: ItemComponent) => {
+                  if (key !== newKey) {
+                    updateTargetComp(item, selectedElement);
+                  }
+                }}
+              />
+              <Button
+                className="rounded-full min-h-full"
+                variant={"ghost"}
+                size={"icon"}
+                onClick={() => {
+                  addColAt(headerColKeys.length);
+                }}
+              >
+                <Plus size={12} />
+              </Button>
+            </div>
+            <div className="flex justify-center">
+              <Button
+                className="rounded-full"
+                variant={"ghost"}
+                size={"icon"}
+                onClick={() => {
+                  addRowAt(rowKeys.length);
+                }}
+              >
+                <Plus size={12} />
+              </Button>
+            </div>
+          </div>
         </div>
-
-    );
-}
+      )}
+      {selectedItemComp && (
+        <EditSection
+          selectedElement={selectedItemComp}
+          isHeaderCell={
+            selectedElement !== undefined &&
+            (selectedElement.rowIndex === -1 || selectedElement.colIndex === -1)
+          }
+          onChange={(item: ItemComponent) => {
+            updateTargetComp(item, selectedElement);
+          }}
+        />
+      )}
+    </div>
+  );
+};
 
 export default MatrixEditor;

@@ -1,8 +1,5 @@
-import SimulatorClient from "./_components/SimulatorClient"
+import SimulatorClient from "./_components/SimulatorClient";
 
 export default function Page() {
-
-    return (
-        <SimulatorClient />
-    );
+  return <SimulatorClient />;
 }

@@ -1,37 +1,31 @@
-import React from 'react';
-import { BsCheckCircle, BsExclamationTriangle } from 'react-icons/bs';
+import React from "react";
+import { BsCheckCircle, BsExclamationTriangle } from "react-icons/bs";
 
 interface ErrorOrSuccessInlineAlertProps {
-    errorMsg?: string;
-    successMsg?: string;
+  errorMsg?: string;
+  successMsg?: string;
 }
 
 const ErrorOrSuccessInlineAlert: React.FC<ErrorOrSuccessInlineAlertProps> = ({
-    errorMsg,
-    successMsg
+  errorMsg,
+  successMsg,
 }) => {
-
-    return (
-        <>
-            {
-                errorMsg && <div
-                    className='text-red-600 font-bold flex items-center justify-end'
-                    role='alert'
-                >
-                    <BsExclamationTriangle className='inline-block mr-2' />
-                    {errorMsg}
-                </div>}
-            {
-                successMsg && <div
-                    className='text-green-600 font-bold flex items-center justify-end'
-                    role='alert'
-                >
-                    <BsCheckCircle className='inline-block mr-2' />
-                    {successMsg}
-                </div>
-            }
-        </>
-    );
+  return (
+    <>
+      {errorMsg && (
+        <div className="text-red-600 font-bold flex items-center justify-end" role="alert">
+          <BsExclamationTriangle className="inline-block mr-2" />
+          {errorMsg}
+        </div>
+      )}
+      {successMsg && (
+        <div className="text-green-600 font-bold flex items-center justify-end" role="alert">
+          <BsCheckCircle className="inline-block mr-2" />
+          {successMsg}
+        </div>
+      )}
+    </>
+  );
 };
 
 export default ErrorOrSuccessInlineAlert;

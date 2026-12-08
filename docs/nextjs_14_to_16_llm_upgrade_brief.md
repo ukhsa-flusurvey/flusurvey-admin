@@ -162,19 +162,19 @@ In Next.js 15 these had temporary synchronous compatibility. In Next.js 16 synch
 Before:
 
 ```ts
-import { cookies } from 'next/headers'
+import { cookies } from "next/headers";
 
-const cookieStore = cookies()
-const token = cookieStore.get('token')
+const cookieStore = cookies();
+const token = cookieStore.get("token");
 ```
 
 After:
 
 ```ts
-import { cookies } from 'next/headers'
+import { cookies } from "next/headers";
 
-const cookieStore = await cookies()
-const token = cookieStore.get('token')
+const cookieStore = await cookies();
+const token = cookieStore.get("token");
 ```
 
 If this appears at module top level, move it into an async function, Server Component, Route Handler, Server Action, or request-scoped helper.
@@ -184,15 +184,15 @@ If this appears at module top level, move it into an async function, Server Comp
 Before:
 
 ```ts
-const headersList = headers()
-const userAgent = headersList.get('user-agent')
+const headersList = headers();
+const userAgent = headersList.get("user-agent");
 ```
 
 After:
 
 ```ts
-const headersList = await headers()
-const userAgent = headersList.get('user-agent')
+const headersList = await headers();
+const userAgent = headersList.get("user-agent");
 ```
 
 #### 4.2.3 `draftMode()` pattern
@@ -200,13 +200,13 @@ const userAgent = headersList.get('user-agent')
 Before:
 
 ```ts
-const { isEnabled } = draftMode()
+const { isEnabled } = draftMode();
 ```
 
 After:
 
 ```ts
-const { isEnabled } = await draftMode()
+const { isEnabled } = await draftMode();
 ```
 
 #### 4.2.4 `params` and `searchParams` in async pages/layouts
@@ -214,35 +214,41 @@ const { isEnabled } = await draftMode()
 Before:
 
 ```tsx
-type Params = { slug: string }
-type SearchParams = { [key: string]: string | string[] | undefined }
+type Params = { slug: string };
+type SearchParams = { [key: string]: string | string[] | undefined };
 
-export default async function Page({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
-  const { slug } = params
-  const { query } = searchParams
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
+  const { slug } = params;
+  const { query } = searchParams;
 }
 ```
 
 After:
 
 ```tsx
-type Params = Promise<{ slug: string }>
-type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>
+type Params = Promise<{ slug: string }>;
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 export default async function Page(props: { params: Params; searchParams: SearchParams }) {
-  const params = await props.params
-  const searchParams = await props.searchParams
-  const slug = params.slug
-  const query = searchParams.query
+  const params = await props.params;
+  const searchParams = await props.searchParams;
+  const slug = params.slug;
+  const query = searchParams.query;
 }
 ```
 
 Alternatively, after running `next typegen`, use the global helpers:
 
 ```tsx
-export default async function Page(props: PageProps<'/blog/[slug]'>) {
-  const { slug } = await props.params
-  const searchParams = await props.searchParams
+export default async function Page(props: PageProps<"/blog/[slug]">) {
+  const { slug } = await props.params;
+  const searchParams = await props.searchParams;
 }
 ```
 
@@ -251,26 +257,26 @@ export default async function Page(props: PageProps<'/blog/[slug]'>) {
 Before:
 
 ```tsx
-'use client'
+"use client";
 
 export default function Page({ params, searchParams }) {
-  const { slug } = params
-  const { query } = searchParams
+  const { slug } = params;
+  const { query } = searchParams;
 }
 ```
 
 After:
 
 ```tsx
-'use client'
+"use client";
 
-import { use } from 'react'
+import { use } from "react";
 
 export default function Page(props) {
-  const params = use(props.params)
-  const searchParams = use(props.searchParams)
-  const slug = params.slug
-  const query = searchParams.query
+  const params = use(props.params);
+  const searchParams = use(props.searchParams);
+  const slug = params.slug;
+  const query = searchParams.query;
 }
 ```
 
@@ -281,22 +287,22 @@ Prefer converting Server Components to async where possible. Use `use()` primari
 Before:
 
 ```ts
-type Params = { slug: string }
+type Params = { slug: string };
 
 export async function GET(request: Request, segmentData: { params: Params }) {
-  const params = segmentData.params
-  const slug = params.slug
+  const params = segmentData.params;
+  const slug = params.slug;
 }
 ```
 
 After:
 
 ```ts
-type Params = Promise<{ slug: string }>
+type Params = Promise<{ slug: string }>;
 
 export async function GET(request: Request, segmentData: { params: Params }) {
-  const params = await segmentData.params
-  const slug = params.slug
+  const params = await segmentData.params;
+  const slug = params.slug;
 }
 ```
 
@@ -312,13 +318,13 @@ Open Graph example:
 
 ```ts
 export async function generateImageMetadata({ params }) {
-  const { slug } = params
-  return [{ id: '1' }, { id: '2' }]
+  const { slug } = params;
+  return [{ id: "1" }, { id: "2" }];
 }
 
 export default async function Image({ params, id }) {
-  const { slug } = await params
-  const imageId = await id
+  const { slug } = await params;
+  const imageId = await id;
 }
 ```
 
@@ -326,12 +332,12 @@ Sitemap example:
 
 ```ts
 export async function generateSitemaps() {
-  return [{ id: 0 }, { id: 1 }]
+  return [{ id: 0 }, { id: 1 }];
 }
 
 export default async function sitemap({ id }) {
-  const resolvedId = await id
-  const start = Number(resolvedId) * 50000
+  const resolvedId = await id;
+  const start = Number(resolvedId) * 50000;
 }
 ```
 
@@ -340,13 +346,13 @@ export default async function sitemap({ id }) {
 Search for:
 
 ```ts
-export const runtime = 'experimental-edge'
+export const runtime = "experimental-edge";
 ```
 
 Replace with:
 
 ```ts
-export const runtime = 'edge'
+export const runtime = "edge";
 ```
 
 ### 4.4 `fetch` is not cached by default
@@ -356,8 +362,8 @@ Next.js 15 changed `fetch` requests to be uncached by default.
 Before, a fetch in a layout/page may have implicitly behaved as cached. Now:
 
 ```ts
-const a = await fetch('https://example.com') // not cached by default
-const b = await fetch('https://example.com', { cache: 'force-cache' }) // cached
+const a = await fetch("https://example.com"); // not cached by default
+const b = await fetch("https://example.com", { cache: "force-cache" }); // cached
 ```
 
 Agent task:
@@ -378,7 +384,7 @@ Next.js 15 changed `GET` Route Handlers so they are no longer cached by default.
 If a route handler should be static/cached, add:
 
 ```ts
-export const dynamic = 'force-static'
+export const dynamic = "force-static";
 
 export async function GET() {}
 ```
@@ -404,13 +410,13 @@ Agent task:
 Replace:
 
 ```ts
-import { Inter } from '@next/font/google'
+import { Inter } from "@next/font/google";
 ```
 
 with:
 
 ```ts
-import { Inter } from 'next/font/google'
+import { Inter } from "next/font/google";
 ```
 
 ### 4.8 Stabilized/renamed config options from v15
@@ -489,7 +495,7 @@ const nextConfig = {
       // options
     },
   },
-}
+};
 ```
 
 After:
@@ -499,7 +505,7 @@ const nextConfig = {
   turbopack: {
     // options
   },
-}
+};
 ```
 
 ### 5.4 Webpack `resolve.fallback` equivalents
@@ -515,11 +521,11 @@ const nextConfig = {
   turbopack: {
     resolveAlias: {
       fs: {
-        browser: './empty.ts',
+        browser: "./empty.ts",
       },
     },
   },
-}
+};
 ```
 
 Use this only when refactoring is not practical.
@@ -531,13 +537,13 @@ Webpack allowed legacy tilde imports; Turbopack does not.
 Before:
 
 ```scss
-@import '~bootstrap/dist/css/bootstrap.min.css';
+@import "~bootstrap/dist/css/bootstrap.min.css";
 ```
 
 After:
 
 ```scss
-@import 'bootstrap/dist/css/bootstrap.min.css';
+@import "bootstrap/dist/css/bootstrap.min.css";
 ```
 
 Search for `@import "~` and `@import '~` in `.scss`/`.sass`/`.css` files.
@@ -562,21 +568,21 @@ Important v16 changes:
 Preferred patterns:
 
 ```ts
-import { revalidateTag } from 'next/cache'
+import { revalidateTag } from "next/cache";
 
-revalidateTag(`article-${articleId}`, 'max')
+revalidateTag(`article-${articleId}`, "max");
 ```
 
 Use `revalidateTag` when stale-while-revalidate is acceptable. Use `updateTag` inside Server Actions when a user just changed data and expects immediate fresh UI.
 
 ```ts
-'use server'
+"use server";
 
-import { updateTag } from 'next/cache'
+import { updateTag } from "next/cache";
 
 export async function updateUserProfile(userId: string, profile: Profile) {
-  await db.users.update(userId, profile)
-  updateTag(`user-${userId}`)
+  await db.users.update(userId, profile);
+  updateTag(`user-${userId}`);
 }
 ```
 
@@ -654,12 +660,12 @@ const nextConfig = {
   images: {
     localPatterns: [
       {
-        pathname: '/assets/**',
-        search: '?v=1',
+        pathname: "/assets/**",
+        search: "?v=1",
       },
     ],
   },
-}
+};
 ```
 
 #### 5.11.2 `minimumCacheTTL` default changed
@@ -671,7 +677,7 @@ const nextConfig = {
   images: {
     minimumCacheTTL: 60,
   },
-}
+};
 ```
 
 #### 5.11.3 `imageSizes` default changed
@@ -683,7 +689,7 @@ const nextConfig = {
   images: {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
-}
+};
 ```
 
 #### 5.11.4 `qualities` default changed
@@ -695,7 +701,7 @@ const nextConfig = {
   images: {
     qualities: [50, 75, 100],
   },
-}
+};
 ```
 
 #### 5.11.5 Local IP restriction
@@ -707,7 +713,7 @@ const nextConfig = {
   images: {
     dangerouslyAllowLocalIP: true,
   },
-}
+};
 ```
 
 Do not enable this for public/untrusted deployments without security review.
@@ -721,7 +727,7 @@ const nextConfig = {
   images: {
     maximumRedirects: 5,
   },
-}
+};
 ```
 
 #### 5.11.7 Deprecations
@@ -740,17 +746,17 @@ For every `app/@slotName`, ensure there is a default file:
 
 ```tsx
 export default function Default() {
-  return null
+  return null;
 }
 ```
 
 or:
 
 ```tsx
-import { notFound } from 'next/navigation'
+import { notFound } from "next/navigation";
 
 export default function Default() {
-  notFound()
+  notFound();
 }
 ```
 

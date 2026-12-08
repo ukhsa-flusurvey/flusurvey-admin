@@ -1,26 +1,23 @@
-import React from 'react';
-import { ItemComponent, ResponseItem } from 'survey-engine/data_types';
+import React from "react";
+import { ItemComponent, ResponseItem } from "survey-engine/data_types";
 // import { Slider, Typography, Box } from '@material-ui/core';
 // import { getLocaleStringTextByCode } from '../../../utils';
 
 interface SliderCategoricalProps {
-    compDef: ItemComponent;
-    prefill?: ResponseItem;
-    responseChanged: (response: ResponseItem | undefined) => void;
-    languageCode: string;
+  compDef: ItemComponent;
+  prefill?: ResponseItem;
+  responseChanged: (response: ResponseItem | undefined) => void;
+  languageCode: string;
 }
 
-
 const SliderCategorical: React.FC<SliderCategoricalProps> = (props) => {
-    return (
-        <p>not implemented {props.compDef.key}</p>
-    );
-    // const groupDef = (props.compDef as ItemGroupComponent);
+  return <p>not implemented {props.compDef.key}</p>;
+  // const groupDef = (props.compDef as ItemGroupComponent);
 
-    /* const [response, setResponse] = useState<ResponseItem | undefined>(props.prefill);
+  /* const [response, setResponse] = useState<ResponseItem | undefined>(props.prefill);
     const [touched, setTouched] = useState(false);
  */
-    /* const [selectedIndex, setSelectedIndex] = useState<number>(
+  /* const [selectedIndex, setSelectedIndex] = useState<number>(
       props.prefill && props.prefill.items && props.prefill.items.length > 0 ? groupDef.items.findIndex(item => {
         if (!props.prefill || !props.prefill.items) {
           return -1;
@@ -29,7 +26,7 @@ const SliderCategorical: React.FC<SliderCategoricalProps> = (props) => {
       }) : -1
     ); */
 
-    /*  useEffect(() => {
+  /*  useEffect(() => {
          if (touched) {
              const timer = setTimeout(() => {
                  props.responseChanged(response);
@@ -39,7 +36,7 @@ const SliderCategorical: React.FC<SliderCategoricalProps> = (props) => {
          // eslint-disable-next-line react-hooks/exhaustive-deps
      }, [response]); */
 
-    /* const handleSliderChange = (key: string | undefined) => (event: any, newValue: number | number[]) => {
+  /* const handleSliderChange = (key: string | undefined) => (event: any, newValue: number | number[]) => {
       if (!key) { return; }
       setTouched(true);
       const currentIndex = newValue as number;
@@ -72,16 +69,14 @@ const SliderCategorical: React.FC<SliderCategoricalProps> = (props) => {
     };
 
    */
-    /* const marks = groupDef.items.map((v, index) => {
+  /* const marks = groupDef.items.map((v, index) => {
       return {
         value: index,
         label: getLocaleStringTextByCode(v.content, props.languageCode)
       }
     });
    */
-    return (
-        <p>not implemented</p>
-    );
+  return <p>not implemented</p>;
 };
 
 export default SliderCategorical;

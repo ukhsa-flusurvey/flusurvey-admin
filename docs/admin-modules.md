@@ -14,11 +14,11 @@ case-admin itself ships no modules: `extensions/registry.ts` is an empty list, a
 
 Each module has a `requires` rule:
 
-| `requires` | Who | Needs login and management API |
-| --- | --- | --- |
-| `{ appName: 'my-app', role: 'my-role' }` | Users with that app role | Yes |
-| `'admin'` | Admins only | Yes |
-| `'public'` | Everyone, also logged out | No |
+| `requires`                               | Who                       | Needs login and management API |
+| ---------------------------------------- | ------------------------- | ------------------------------ |
+| `{ appName: 'my-app', role: 'my-role' }` | Users with that app role  | Yes                            |
+| `'admin'`                                | Admins only               | Yes                            |
+| `'public'`                               | Everyone, also logged out | No                             |
 
 Admins meet every rule, as they do for study permissions.
 
@@ -41,16 +41,16 @@ Add an icon component next to the built-in ones, using `ToolIconBase`:
 
 ```tsx
 // components/tool-icons/NotesIcon.tsx
-import React from 'react';
-import { BsJournalText } from 'react-icons/bs';
-import ToolIconBase from './ToolIconBase';
+import React from "react";
+import { BsJournalText } from "react-icons/bs";
+import ToolIconBase from "./ToolIconBase";
 
-const NotesIcon: React.FC<{ size: 'md' | 'lg' }> = (props) => (
-    <ToolIconBase
-        size={props.size}
-        icon={<BsJournalText />}
-        color='bg-gradient-to-b from-amber-400 to-amber-600 text-white'
-    />
+const NotesIcon: React.FC<{ size: "md" | "lg" }> = (props) => (
+  <ToolIconBase
+    size={props.size}
+    icon={<BsJournalText />}
+    color="bg-gradient-to-b from-amber-400 to-amber-600 text-white"
+  />
 );
 
 export default NotesIcon;
@@ -60,18 +60,18 @@ export default NotesIcon;
 
 ```ts
 // extensions/registry.ts
-import NotesIcon from '@/components/tool-icons/NotesIcon';
-import type { AdminModule } from './types';
+import NotesIcon from "@/components/tool-icons/NotesIcon";
+import type { AdminModule } from "./types";
 
 export const modules: AdminModule[] = [
-    {
-        id: 'notes',
-        title: 'Notes',
-        description: 'Shared notes for the study team.',
-        href: '/tools/notes',
-        icon: NotesIcon,
-        requires: { appName: 'my-platform-admin', role: 'notes-editor' },
-    },
+  {
+    id: "notes",
+    title: "Notes",
+    description: "Shared notes for the study team.",
+    href: "/tools/notes",
+    icon: NotesIcon,
+    requires: { appName: "my-platform-admin", role: "notes-editor" },
+  },
 ];
 ```
 
@@ -83,11 +83,11 @@ Put the pages under the module's `href`, in `app/(default)/tools/<module>/`, and
 
 ```tsx
 // app/(default)/tools/notes/page.tsx
-import { requireModuleAccess } from '@/lib/modules';
+import { requireModuleAccess } from "@/lib/modules";
 
 export default async function Page() {
-    await requireModuleAccess('notes');
-    // ... load and render the page
+  await requireModuleAccess("notes");
+  // ... load and render the page
 }
 ```
 
@@ -101,22 +101,20 @@ Give the module its endpoints as a tRPC router. Build every procedure on `module
 
 ```ts
 // app/(default)/tools/notes/router.ts
-import { z } from 'zod';
-import { moduleProcedure, router } from '@/lib/trpc/init';
+import { z } from "zod";
+import { moduleProcedure, router } from "@/lib/trpc/init";
 
-const notesProcedure = moduleProcedure('notes');
+const notesProcedure = moduleProcedure("notes");
 
 export const notesRouter = router({
-    list: notesProcedure.query(async ({ ctx }) => {
-        // ctx.accessToken: the user's management API token; ctx.permissions: their permissions and app roles
-        return [{ id: '1', text: 'First note', createdAt: new Date() }];
-    }),
-    save: notesProcedure
-        .input(z.object({ text: z.string().min(1) }))
-        .mutation(async ({ input }) => {
-            // ...
-            return { ok: true };
-        }),
+  list: notesProcedure.query(async ({ ctx }) => {
+    // ctx.accessToken: the user's management API token; ctx.permissions: their permissions and app roles
+    return [{ id: "1", text: "First note", createdAt: new Date() }];
+  }),
+  save: notesProcedure.input(z.object({ text: z.string().min(1) })).mutation(async ({ input }) => {
+    // ...
+    return { ok: true };
+  }),
 });
 ```
 
@@ -124,10 +122,10 @@ List the router in `extensions/routers.ts`, by module ID:
 
 ```ts
 // extensions/routers.ts
-import { notesRouter } from '@/app/(default)/tools/notes/router';
+import { notesRouter } from "@/app/(default)/tools/notes/router";
 
 export const moduleRouters = {
-    notes: notesRouter,
+  notes: notesRouter,
 };
 ```
 
@@ -136,27 +134,31 @@ The router is then available as `trpc.ext.notes`, typed from its code. A router 
 In a client component:
 
 ```tsx
-'use client';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { useTRPC } from '@/lib/trpc/client';
+"use client";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTRPC } from "@/lib/trpc/client";
 
 export function NotesList() {
-    const trpc = useTRPC();
-    const notes = useQuery(trpc.ext.notes.list.queryOptions());
-    const save = useMutation(trpc.ext.notes.save.mutationOptions());
-    // ...
+  const trpc = useTRPC();
+  const notes = useQuery(trpc.ext.notes.list.queryOptions());
+  const save = useMutation(trpc.ext.notes.save.mutationOptions());
+  // ...
 }
 ```
 
 In a server component, call it directly with `caller`, or prefetch it for client components below:
 
 ```tsx
-import { caller, HydrateClient, prefetch, trpc } from '@/lib/trpc/server';
+import { caller, HydrateClient, prefetch, trpc } from "@/lib/trpc/server";
 
 const notes = await caller.ext.notes.list();
 // or:
 await prefetch(trpc.ext.notes.list.queryOptions());
-return <HydrateClient><NotesList /></HydrateClient>;
+return (
+  <HydrateClient>
+    <NotesList />
+  </HydrateClient>
+);
 ```
 
 A logged-out user gets `UNAUTHORIZED` (401), a user without access gets `FORBIDDEN` (403), and `SERVICE_UNAVAILABLE` (503) means the management API couldn't be reached. Values such as `Date` arrive as they were sent (superjson).
@@ -173,13 +175,13 @@ Requests under `app/api/` other than `/api/trpc` always need a login, whatever t
 
 ```ts
 // app/api/notes/export/route.ts
-import { hasModuleAccess } from '@/lib/modules';
+import { hasModuleAccess } from "@/lib/modules";
 
 export async function GET() {
-    if (!(await hasModuleAccess('notes'))) {
-        return Response.json({ error: 'forbidden' }, { status: 403 });
-    }
-    // ...
+  if (!(await hasModuleAccess("notes"))) {
+    return Response.json({ error: "forbidden" }, { status: 403 });
+  }
+  // ...
 }
 ```
 
@@ -187,12 +189,12 @@ export async function GET() {
 
 In `lib/modules.ts` unless noted:
 
-| Helper | Use in | Does |
-| --- | --- | --- |
-| `requireModuleAccess(id)` | Module pages | For modules that need a login: redirects to login when logged out, to `/auth/module-access-required` without access. Returns the module |
-| `hasModuleAccess(id)` | Route handlers, server actions | Returns `true` or `false` |
-| `moduleProcedure(id)` (`lib/trpc/init.ts`) | tRPC routers | Base procedure that applies the module's `requires` |
-| `getAccessibleModules()` | Server components | The modules the current user may use (the home page uses it) |
+| Helper                                     | Use in                         | Does                                                                                                                                    |
+| ------------------------------------------ | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `requireModuleAccess(id)`                  | Module pages                   | For modules that need a login: redirects to login when logged out, to `/auth/module-access-required` without access. Returns the module |
+| `hasModuleAccess(id)`                      | Route handlers, server actions | Returns `true` or `false`                                                                                                               |
+| `moduleProcedure(id)` (`lib/trpc/init.ts`) | tRPC routers                   | Base procedure that applies the module's `requires`                                                                                     |
+| `getAccessibleModules()`                   | Server components              | The modules the current user may use (the home page uses it)                                                                            |
 
 ## Platform copies and syncing
 

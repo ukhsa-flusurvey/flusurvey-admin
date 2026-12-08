@@ -1,132 +1,107 @@
-import CogLoader from '@/components/CogLoader';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
-import React from 'react';
-import UploadStudyRulesDialog from './UploadStudyRulesDialog';
-import { getStudyRulesVersions } from '@/lib/data/studyAPI';
-import ErrorAlert from '@/components/ErrorAlert';
-import Timeline from '../../surveys/[surveyKey]/_components/Timeline';
-import StudyRuleVersionMenu from './StudyRuleVersionMenu';
+import CogLoader from "@/components/CogLoader";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
+import React from "react";
+import UploadStudyRulesDialog from "./UploadStudyRulesDialog";
+import { getStudyRulesVersions } from "@/lib/data/studyAPI";
+import ErrorAlert from "@/components/ErrorAlert";
+import Timeline from "../../surveys/[surveyKey]/_components/Timeline";
+import StudyRuleVersionMenu from "./StudyRuleVersionMenu";
 
 interface StudyRulesOverviewProps {
-    studyKey: string;
+  studyKey: string;
 }
 
-
-const Wrapper: React.FC<StudyRulesOverviewProps & {
+const Wrapper: React.FC<
+  StudyRulesOverviewProps & {
     children: React.ReactNode;
     isLoading: boolean;
-}> = (props) => {
-    return <Card
-        variant={'opaque'}
-    >
-        <CardHeader>
-            <CardTitle className='text-xl font-bold flex items-start'>
-                <span className='grow'>
-                    Study Rules
-                </span>
-            </CardTitle>
-            <CardDescription>
-                You can view and edit the study rule that govern the flows in the study from here.
-            </CardDescription>
-        </CardHeader>
+  }
+> = (props) => {
+  return (
+    <Card variant={"opaque"}>
+      <CardHeader>
+        <CardTitle className="text-xl font-bold flex items-start">
+          <span className="grow">Study Rules</span>
+        </CardTitle>
+        <CardDescription>
+          You can view and edit the study rule that govern the flows in the study from here.
+        </CardDescription>
+      </CardHeader>
 
-        <CardContent>
-            {props.children}
-        </CardContent>
-    </Card>;
-}
-
-
+      <CardContent>{props.children}</CardContent>
+    </Card>
+  );
+};
 
 const StudyRulesOverview: React.FC<StudyRulesOverviewProps> = async (props) => {
-    const resp = await getStudyRulesVersions(props.studyKey);
-    const versions = resp.versions;
-    const error = resp.error;
-    if (error) {
-        return (
-            <Wrapper {...props}
-                isLoading={true}
-            >
-                <ErrorAlert
-                    title='Could not load study rules information'
-                    error={error || 'An unknown error occurred.'}
-                />
-            </Wrapper>
-        );
-    }
-
-
-    let content: React.ReactNode = null;
-
-    if (!versions || versions.length === 0) {
-        content = <div>
-            <p className='font-bold'>
-                No study rules found
-            </p>
-            <p className='text-sm'>
-                Upload the initial set of rules for the study.
-            </p>
-        </div>
-    } else {
-        content = <Timeline
-            items={versions.map((version) => {
-                const publishedTime = version.uploadedAt ? new Date(version.uploadedAt * 1000).toLocaleString() : 'Not published yet';
-
-                return <div className='flex gap-6 group'
-                    key={version.id}
-                >
-                    <div className='grow'>
-                        <div className="flex items-center mb-1 border-b group-hover:border-neutral-300 border-transparent">
-                            <p>
-                                Rules published at:
-                            </p>
-
-                        </div>
-                        <p className="font-bold">
-                            {publishedTime}
-                        </p>
-                    </div>
-                    <StudyRuleVersionMenu
-                        studyKey={props.studyKey}
-                        versionId={version.id}
-                    />
-                </div>
-            })}
-        />
-    }
-
-
+  const resp = await getStudyRulesVersions(props.studyKey);
+  const versions = resp.versions;
+  const error = resp.error;
+  if (error) {
     return (
-        <Wrapper
-            isLoading={false}
-            {...props}
-        >
-            <div className='flex mb-4 gap-4'>
-                <UploadStudyRulesDialog
-                    studyKey={props.studyKey}
-                />
-            </div>
-            <Separator />
-
-            <h3 className='text-lg font-bold mt-4 mb-2'>Versions</h3>
-
-            {content}
-        </Wrapper>
+      <Wrapper {...props} isLoading={true}>
+        <ErrorAlert
+          title="Could not load study rules information"
+          error={error || "An unknown error occurred."}
+        />
+      </Wrapper>
     );
+  }
+
+  let content: React.ReactNode = null;
+
+  if (!versions || versions.length === 0) {
+    content = (
+      <div>
+        <p className="font-bold">No study rules found</p>
+        <p className="text-sm">Upload the initial set of rules for the study.</p>
+      </div>
+    );
+  } else {
+    content = (
+      <Timeline
+        items={versions.map((version) => {
+          const publishedTime = version.uploadedAt
+            ? new Date(version.uploadedAt * 1000).toLocaleString()
+            : "Not published yet";
+
+          return (
+            <div className="flex gap-6 group" key={version.id}>
+              <div className="grow">
+                <div className="flex items-center mb-1 border-b group-hover:border-neutral-300 border-transparent">
+                  <p>Rules published at:</p>
+                </div>
+                <p className="font-bold">{publishedTime}</p>
+              </div>
+              <StudyRuleVersionMenu studyKey={props.studyKey} versionId={version.id} />
+            </div>
+          );
+        })}
+      />
+    );
+  }
+
+  return (
+    <Wrapper isLoading={false} {...props}>
+      <div className="flex mb-4 gap-4">
+        <UploadStudyRulesDialog studyKey={props.studyKey} />
+      </div>
+      <Separator />
+
+      <h3 className="text-lg font-bold mt-4 mb-2">Versions</h3>
+
+      {content}
+    </Wrapper>
+  );
 };
 
 export default StudyRulesOverview;
 
 export const StudyRulesOverviewSkeleton: React.FC<StudyRulesOverviewProps> = (props) => {
-    return (
-        <Wrapper
-            isLoading={true}
-            {...props}
-        >
-            <CogLoader
-                label='Loading study rules...'
-            />
-        </Wrapper>
-    );
-}
+  return (
+    <Wrapper isLoading={true} {...props}>
+      <CogLoader label="Loading study rules..." />
+    </Wrapper>
+  );
+};

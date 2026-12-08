@@ -1,40 +1,40 @@
 import { getCASEManagementAPIURL, getTokenHeader } from "./api";
 
 export const fetchCASEManagementAPI = async (
-    pathname: string,
-    accessToken: string,
-    requestOptions?: {
-        headers?: { [key: string]: string },
-        method?: string,
-        body?: BodyInit,
-        revalidate: number,
-    }
+  pathname: string,
+  accessToken: string,
+  requestOptions?: {
+    headers?: { [key: string]: string };
+    method?: string;
+    body?: BodyInit;
+    revalidate: number;
+  },
 ) => {
-    const { headers, method = 'GET', body, revalidate = 0 } = requestOptions || {};
+  const { headers, method = "GET", body, revalidate = 0 } = requestOptions || {};
 
-    const url = getCASEManagementAPIURL(pathname);
-    const response = await fetch(url, {
-        method,
-        headers: {
-            ...getTokenHeader(accessToken),
-            ...headers,
-        },
-        body: body,
-        next: {
-            revalidate: revalidate,
-        }
-    });
+  const url = getCASEManagementAPIURL(pathname);
+  const response = await fetch(url, {
+    method,
+    headers: {
+      ...getTokenHeader(accessToken),
+      ...headers,
+    },
+    body: body,
+    next: {
+      revalidate: revalidate,
+    },
+  });
 
-    try {
-        const responseBody = await response.json();
-        return {
-            status: response.status,
-            body: responseBody,
-        };
-    } catch {
-        return {
-            status: response.status,
-            body: { error: response.statusText },
-        };
-    }
-}
+  try {
+    const responseBody = await response.json();
+    return {
+      status: response.status,
+      body: responseBody,
+    };
+  } catch {
+    return {
+      status: response.status,
+      body: { error: response.statusText },
+    };
+  }
+};

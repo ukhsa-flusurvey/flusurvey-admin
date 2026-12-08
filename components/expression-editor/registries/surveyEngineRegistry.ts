@@ -2,1181 +2,1200 @@ import { ExpressionDef, SlotInputDef } from "../utils";
 import { comparisonOperators, logicalOperators, miscExpressions } from "./common";
 
 export const surveyExpressionCategories = [
-    {
-        id: 'variables',
-        label: 'Variables'
-    },
-    {
-        id: 'logical',
-        label: 'Logical operators'
-    },
-    {
-        id: 'comparison',
-        label: 'Comparison'
-    },
-    {
-        id: 'participant-flags',
-        label: 'Participant flags'
-    },
-    {
-        id: 'study-variables',
-        label: 'Study variables'
-    },
-    {
-        id: 'response-dependencies',
-        label: 'Response dependencies'
-    },
-    {
-        id: 'misc',
-        label: 'Misc'
-    },
-    {
-        id: 'advanced',
-        label: 'Advanced'
-    },
-    {
-        id: 'templates',
-        label: 'Templates'
-    }
-]
+  {
+    id: "variables",
+    label: "Variables",
+  },
+  {
+    id: "logical",
+    label: "Logical operators",
+  },
+  {
+    id: "comparison",
+    label: "Comparison",
+  },
+  {
+    id: "participant-flags",
+    label: "Participant flags",
+  },
+  {
+    id: "study-variables",
+    label: "Study variables",
+  },
+  {
+    id: "response-dependencies",
+    label: "Response dependencies",
+  },
+  {
+    id: "misc",
+    label: "Misc",
+  },
+  {
+    id: "advanced",
+    label: "Advanced",
+  },
+  {
+    id: "templates",
+    label: "Templates",
+  },
+];
 
 const slotKeyValueListSlotEditors: SlotInputDef[] = [
-    {
-        id: 'item-key-slot-key-options-single-choice',
-        type: 'key-value-list',
-        label: 'Single choice options',
-        contextArrayKey: 'singleChoiceOptions',
-        // filterForItemType: 'with-value',
-        withFixedValue: 'rg.scg',
-        icon: 'diamond',
-        // color: 'green',
-        categories: ['variables'],
-    },
-    {
-        id: 'item-key-slot-key-options-multiple-choice',
-        type: 'key-value-list',
-        label: 'Multiple choice options',
-        contextArrayKey: 'multipleChoiceOptions',
-        withFixedValue: 'rg.mcg',
-        icon: 'square',
-        //color: 'green',
-        categories: ['variables'],
-    },
-    {
-        id: 'item-key-slot-key-options-generic',
-        type: 'key-value-list',
-        label: 'Generic item, slot and option keys',
-        contextArrayKey: 'allItemKeys',
-        icon: 'triangle',
-        // color: 'green',
-        categories: ['variables'],
-    },
-]
+  {
+    id: "item-key-slot-key-options-single-choice",
+    type: "key-value-list",
+    label: "Single choice options",
+    contextArrayKey: "singleChoiceOptions",
+    // filterForItemType: 'with-value',
+    withFixedValue: "rg.scg",
+    icon: "diamond",
+    // color: 'green',
+    categories: ["variables"],
+  },
+  {
+    id: "item-key-slot-key-options-multiple-choice",
+    type: "key-value-list",
+    label: "Multiple choice options",
+    contextArrayKey: "multipleChoiceOptions",
+    withFixedValue: "rg.mcg",
+    icon: "square",
+    //color: 'green',
+    categories: ["variables"],
+  },
+  {
+    id: "item-key-slot-key-options-generic",
+    type: "key-value-list",
+    label: "Generic item, slot and option keys",
+    contextArrayKey: "allItemKeys",
+    icon: "triangle",
+    // color: 'green',
+    categories: ["variables"],
+  },
+];
 
 export const supportedBuiltInSlotTypes: SlotInputDef[] = [
-    {
-        id: 'text-input',
-        type: 'str',
-        icon: 'form-input',
-        label: 'Text input',
-        categories: ['variables'],
-    },
-    {
-        id: 'number-input',
-        type: 'num',
-        icon: 'form-input',
-        label: 'Number input',
-        categories: ['variables'],
-    },
-    {
-        id: 'date-picker',
-        type: 'date',
-        icon: 'calendar',
-        label: 'Date picker',
-        color: 'lime',
-        categories: ['variables'],
-    },
-    {
-        id: 'time-delta-picker',
-        type: 'time-delta',
-        icon: "circle-slash",
-        label: 'Time delta picker',
-        color: 'lime',
-        categories: ['variables'],
-    },
-    {
-        id: 'participant-flag-selector',
-        type: 'key-value',
-        contextObjectKey: 'participantFlags',
-        // filterForObjectType: 'test1',
-        label: 'Available participant flags',
-        icon: 'tag',
-        color: 'green',
-        categories: ['variables'],
-    },
-    {
-        id: 'item-keys',
-        type: 'list-selector',
-        contextArrayKey: 'allItemKeys',
-        label: 'Available item keys',
-        icon: 'tag',
-        // color: 'green',
-        categories: ['variables'],
-    },
-    {
-        id: 'date-unit-picker',
-        type: 'list-selector',
-        contextArrayKey: 'dateUnitPicker',
-        label: 'Date unit picker',
-        icon: 'calendar',
-        // color: 'green',
-        categories: ['variables'],
-    },
-    ...slotKeyValueListSlotEditors
-]
+  {
+    id: "text-input",
+    type: "str",
+    icon: "form-input",
+    label: "Text input",
+    categories: ["variables"],
+  },
+  {
+    id: "number-input",
+    type: "num",
+    icon: "form-input",
+    label: "Number input",
+    categories: ["variables"],
+  },
+  {
+    id: "date-picker",
+    type: "date",
+    icon: "calendar",
+    label: "Date picker",
+    color: "lime",
+    categories: ["variables"],
+  },
+  {
+    id: "time-delta-picker",
+    type: "time-delta",
+    icon: "circle-slash",
+    label: "Time delta picker",
+    color: "lime",
+    categories: ["variables"],
+  },
+  {
+    id: "participant-flag-selector",
+    type: "key-value",
+    contextObjectKey: "participantFlags",
+    // filterForObjectType: 'test1',
+    label: "Available participant flags",
+    icon: "tag",
+    color: "green",
+    categories: ["variables"],
+  },
+  {
+    id: "item-keys",
+    type: "list-selector",
+    contextArrayKey: "allItemKeys",
+    label: "Available item keys",
+    icon: "tag",
+    // color: 'green',
+    categories: ["variables"],
+  },
+  {
+    id: "date-unit-picker",
+    type: "list-selector",
+    contextArrayKey: "dateUnitPicker",
+    label: "Date unit picker",
+    icon: "calendar",
+    // color: 'green',
+    categories: ["variables"],
+  },
+  ...slotKeyValueListSlotEditors,
+];
 
 const advancedExpressions: ExpressionDef[] = [
-    {
-        id: 'isDefined',
-        categories: ['advanced'],
-        label: 'Is value defined',
-        returnType: 'boolean',
-        icon: 'package-check',
-        color: 'teal',
-        slots: [
-            {
-                label: 'Value',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'exp-slot',
-                        type: 'expression',
-                        allowedExpressionTypes: ['str', 'num', 'boolean']
-                    }
-                ]
-            }
+  {
+    id: "isDefined",
+    categories: ["advanced"],
+    label: "Is value defined",
+    returnType: "boolean",
+    icon: "package-check",
+    color: "teal",
+    slots: [
+      {
+        label: "Value",
+        required: true,
+        allowedTypes: [
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str", "num", "boolean"],
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'isDefined',
-                data: []
-            }
-        }
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "isDefined",
+        data: [],
+      },
     },
+  },
 
-    {
-        id: 'getAttribute',
-        categories: ['advanced'],
-        label: 'Get attribute',
-        returnType: 'str',
-        icon: 'blocks',
-        slots: [
-            {
-                label: 'Value',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'exp-slot',
-                        type: 'expression',
-                        allowedExpressionTypes: ['object', 'str']
-                    }
-                ]
+  {
+    id: "getAttribute",
+    categories: ["advanced"],
+    label: "Get attribute",
+    returnType: "str",
+    icon: "blocks",
+    slots: [
+      {
+        label: "Value",
+        required: true,
+        allowedTypes: [
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["object", "str"],
+          },
+        ],
+      },
+      {
+        label: "Attribute",
+        required: true,
+        allowedTypes: [
+          {
+            id: "text-input",
+            type: "str",
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getAttribute",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "",
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: "getContext",
+    categories: ["advanced"],
+    label: "Get context",
+    returnType: "object",
+    icon: "blocks",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getContext",
+        data: [],
+      },
+    },
+  },
+
+  {
+    id: "isLoggedIn",
+    categories: ["advanced"],
+    label: "Is user logged in",
+    returnType: "boolean",
+    icon: "user-check",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "and",
+        data: [
+          {
+            dtype: "exp",
+            exp: {
+              name: "isDefined",
+              data: [
+                {
+                  dtype: "exp",
+                  exp: {
+                    name: "getAttribute",
+                    data: [
+                      {
+                        dtype: "exp",
+                        exp: {
+                          name: "getContext",
+                        },
+                      },
+                      {
+                        dtype: "str",
+                        str: "isLoggedIn",
+                      },
+                    ],
+                  },
+                },
+              ],
             },
-            {
-                label: 'Attribute',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'text-input',
-                        type: 'str',
-                    },
-                ]
-            }
+          },
+          {
+            dtype: "exp",
+            exp: {
+              name: "getAttribute",
+              data: [
+                {
+                  dtype: "exp",
+                  exp: {
+                    name: "getContext",
+                  },
+                },
+                {
+                  dtype: "str",
+                  str: "isLoggedIn",
+                },
+              ],
+            },
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getAttribute',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: ''
-                    }
-                ]
-            }
-        }
+      },
     },
-    {
-        id: 'getContext',
-        categories: ['advanced'],
-        label: 'Get context',
-        returnType: 'object',
-        icon: 'blocks',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getContext',
-                data: []
-            }
-        }
-    },
-
-    {
-        id: 'isLoggedIn',
-        categories: ['advanced'],
-        label: 'Is user logged in',
-        returnType: 'boolean',
-        icon: 'user-check',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'and',
-                data: [
-                    {
-                        dtype: 'exp',
-                        exp: {
-                            name: 'isDefined',
-                            data: [
-                                {
-                                    dtype: 'exp',
-                                    exp: {
-                                        name: 'getAttribute',
-                                        data: [
-                                            {
-                                                dtype: 'exp',
-                                                exp: {
-                                                    name: 'getContext',
-                                                }
-                                            },
-                                            {
-                                                dtype: 'str',
-                                                str: 'isLoggedIn'
-                                            }
-                                        ]
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    {
-                        dtype: 'exp',
-                        exp: {
-                            name: 'getAttribute',
-                            data: [
-                                {
-                                    dtype: 'exp',
-                                    exp: {
-                                        name: 'getContext',
-                                    }
-                                },
-                                {
-                                    dtype: 'str',
-                                    str: 'isLoggedIn'
-                                }
-                            ]
-                        }
-                    }
-                ]
-            }
-        },
-        isTemplateFor: 'and'
-    }
-]
-
+    isTemplateFor: "and",
+  },
+];
 
 const responseDependencies: ExpressionDef[] = [
-    {
-        id: 'hasResponse',
-        label: 'A specific response is present',
-        returnType: 'boolean',
-        color: 'yellow',
-        icon: 'list-check',
-        slots: [
-            {
-                label: 'Item key',
-                required: true,
-                allowedTypes: [
-                    { id: 'item-keys', type: 'list-selector' },
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'] }
-                ],
-            },
-            {
-                label: 'Response slot key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'] }
-                ],
-            }
+  {
+    id: "hasResponse",
+    label: "A specific response is present",
+    returnType: "boolean",
+    color: "yellow",
+    icon: "list-check",
+    slots: [
+      {
+        label: "Item key",
+        required: true,
+        allowedTypes: [
+          { id: "item-keys", type: "list-selector" },
+          { id: "text-input", type: "str" },
+          { id: "exp-slot", type: "expression", allowedExpressionTypes: ["str"] },
         ],
-        categories: ['response-dependencies'],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'hasResponse',
-                data: [
-                    {
-                        dtype: 'str',
-                        str: '',
-                    },
-                    {
-                        dtype: 'str',
-                        str: 'rg.',
-                    },
-                ]
-            }
-        }
+      },
+      {
+        label: "Response slot key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          { id: "exp-slot", type: "expression", allowedExpressionTypes: ["str"] },
+        ],
+      },
+    ],
+    categories: ["response-dependencies"],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "hasResponse",
+        data: [
+          {
+            dtype: "str",
+            str: "",
+          },
+          {
+            dtype: "str",
+            str: "rg.",
+          },
+        ],
+      },
     },
-    {
-        categories: ['response-dependencies'],
-        id: 'responseHasKeysAny',
-        label: 'Response contains any of these keys',
-        returnType: 'boolean',
-        color: 'yellow',
-        icon: 'list-todo',
-        slots: [
-            {
-                label: 'Item and option references:',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'item-key-slot-key-options-generic',
-                        type: 'key-value-list',
-                    },
-                    {
-                        id: 'item-key-slot-key-options-multiple-choice',
-                        type: 'key-value-list',
-                    },
-                    {
-                        id: 'item-key-slot-key-options-single-choice',
-                        type: 'key-value-list',
-                    }
-                ]
-            },
+  },
+  {
+    categories: ["response-dependencies"],
+    id: "responseHasKeysAny",
+    label: "Response contains any of these keys",
+    returnType: "boolean",
+    color: "yellow",
+    icon: "list-todo",
+    slots: [
+      {
+        label: "Item and option references:",
+        required: true,
+        allowedTypes: [
+          {
+            id: "item-key-slot-key-options-generic",
+            type: "key-value-list",
+          },
+          {
+            id: "item-key-slot-key-options-multiple-choice",
+            type: "key-value-list",
+          },
+          {
+            id: "item-key-slot-key-options-single-choice",
+            type: "key-value-list",
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "responseHasKeysAny",
+        data: [],
+      },
+    },
+  },
+  {
+    categories: ["response-dependencies"],
+    id: "responseHasKeysAll",
+    label: "Response contains all of these keys",
+    returnType: "boolean",
+    icon: "list-checks",
+    slots: [
+      {
+        label: "Item and option references:",
+        required: true,
+        allowedTypes: [
+          {
+            id: "item-key-slot-key-options-generic",
+            type: "key-value-list",
+          },
+          {
+            id: "item-key-slot-key-options-multiple-choice",
+            type: "key-value-list",
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "responseHasKeysAll",
+        data: [],
+      },
+    },
+  },
+  {
+    categories: ["response-dependencies"],
+    id: "responseHasOnlyKeysOtherThan",
+    label: "Has response but none of these keys:",
+    returnType: "boolean",
+    color: "yellow",
+    icon: "list-x",
+    slots: [
+      {
+        label: "Item and option references:",
+        required: true,
+        allowedTypes: [
+          {
+            id: "item-key-slot-key-options-generic",
+            type: "key-value-list",
+          },
+          {
+            id: "item-key-slot-key-options-multiple-choice",
+            type: "key-value-list",
+          },
+          {
+            id: "item-key-slot-key-options-single-choice",
+            type: "key-value-list",
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "responseHasOnlyKeysOtherThan",
+        data: [],
+      },
+    },
+  },
 
+  {
+    id: "getResponseValueAsNum",
+    categories: ["response-dependencies"],
+    label: "Get response value as number",
+    returnType: "num",
+    color: "lime",
+    icon: "function",
+    slots: [
+      {
+        label: "Item key",
+        required: true,
+        allowedTypes: [
+          { id: "item-keys", type: "list-selector" },
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'responseHasKeysAny',
-                data: []
-            }
-        }
+      },
+      {
+        label: "Response slot key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getResponseValueAsNum",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.",
+          },
+        ],
+        returnType: "float",
+      },
     },
-    {
-        categories: ['response-dependencies'],
-        id: 'responseHasKeysAll',
-        label: 'Response contains all of these keys',
-        returnType: 'boolean',
-        icon: 'list-checks',
-        slots: [
-            {
-                label: 'Item and option references:',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'item-key-slot-key-options-generic',
-                        type: 'key-value-list',
-                    },
-                    {
-                        id: 'item-key-slot-key-options-multiple-choice',
-                        type: 'key-value-list',
-                    }
-                ]
-            },
+  },
 
+  {
+    id: "getResponseValueAsStr",
+    categories: ["response-dependencies"],
+    label: "Get response value as string",
+    returnType: "str",
+    icon: "function",
+    slots: [
+      {
+        label: "Item key",
+        required: true,
+        allowedTypes: [
+          { id: "item-keys", type: "list-selector" },
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'responseHasKeysAll',
-                data: []
-            }
-        }
+      },
+      {
+        label: "Response slot key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getResponseValueAsStr",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.",
+          },
+        ],
+        returnType: "str",
+      },
     },
-    {
-        categories: ['response-dependencies'],
-        id: 'responseHasOnlyKeysOtherThan',
-        label: 'Has response but none of these keys:',
-        returnType: 'boolean',
-        color: 'yellow',
-        icon: 'list-x',
-        slots: [
-            {
-                label: 'Item and option references:',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'item-key-slot-key-options-generic',
-                        type: 'key-value-list',
-                    },
-                    {
-                        id: 'item-key-slot-key-options-multiple-choice',
-                        type: 'key-value-list',
-                    },
-                    {
-                        id: 'item-key-slot-key-options-single-choice',
-                        type: 'key-value-list',
-                    }
+  },
 
-                ]
-            },
+  {
+    id: "countResponseItems",
+    categories: ["response-dependencies"],
+    label: "Count response items",
+    returnType: "num",
+    color: "lime",
+    icon: "tally-5",
+    slots: [
+      {
+        label: "Item key",
+        required: true,
+        allowedTypes: [
+          { id: "item-keys", type: "list-selector" },
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'responseHasOnlyKeysOtherThan',
-                data: []
-            }
-        }
+      },
+      {
+        label: "Response slot key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "countResponseItems",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.",
+          },
+        ],
+      },
     },
+  },
 
-    {
-        id: 'getResponseValueAsNum',
-        categories: ['response-dependencies'],
-        label: 'Get response value as number',
-        returnType: 'num',
-        color: 'lime',
-        icon: 'function',
-        slots: [
-            {
-                label: 'Item key',
-                required: true,
-                allowedTypes: [
-                    { id: 'item-keys', type: 'list-selector' },
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            },
-            {
-                label: 'Response slot key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            }
+  {
+    id: "checkResponseValueWithRegex",
+    categories: ["response-dependencies"],
+    label: "Check response value with regex",
+    returnType: "boolean",
+    color: "yellow",
+    icon: "regex",
+    slots: [
+      {
+        label: "Item key",
+        required: true,
+        allowedTypes: [
+          { id: "item-keys", type: "list-selector" },
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getResponseValueAsNum',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.',
-                    },
-                ],
-                returnType: 'float'
-            }
-        }
+      },
+      {
+        label: "Response slot key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
+        ],
+      },
+      {
+        label: "Regex pattern",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          {
+            id: "exp-slot",
+            type: "expression",
+            allowedExpressionTypes: ["str"],
+            excludedExpressions: ["getAttribute"],
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "checkResponseValueWithRegex",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.",
+          },
+          {
+            dtype: "str",
+            str: "",
+          },
+        ],
+      },
     },
+  },
 
-    {
-        id: 'getResponseValueAsStr',
-        categories: ['response-dependencies'],
-        label: 'Get response value as string',
-        returnType: 'str',
-        icon: 'function',
-        slots: [
-            {
-                label: 'Item key',
-                required: true,
-                allowedTypes: [
-                    { id: 'item-keys', type: 'list-selector' },
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            },
-            {
-                label: 'Response slot key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            }
+  {
+    id: "dateResponseDiffFromNow",
+    categories: ["response-dependencies"],
+    label: "Get date response diff from now",
+    returnType: "num",
+    icon: "calendar-range",
+    slots: [
+      {
+        label: "Item key",
+        required: true,
+        allowedTypes: [
+          { id: "item-keys", type: "list-selector" },
+          { id: "text-input", type: "str" },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getResponseValueAsStr',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.',
-                    },
-                ],
-                returnType: 'str'
-            }
-        }
-    },
-
-    {
-        id: 'countResponseItems',
-        categories: ['response-dependencies'],
-        label: 'Count response items',
-        returnType: 'num',
-        color: 'lime',
-        icon: 'tally-5',
-        slots: [
-            {
-                label: 'Item key',
-                required: true,
-                allowedTypes: [
-                    { id: 'item-keys', type: 'list-selector' },
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            },
-            {
-                label: 'Response slot key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            }
+      },
+      {
+        label: "Response slot key",
+        required: true,
+        allowedTypes: [{ id: "text-input", type: "str" }],
+      },
+      {
+        label: "Date unit",
+        required: true,
+        allowedTypes: [{ id: "date-unit-picker", type: "list-selector" }],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "dateResponseDiffFromNow",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.",
+          },
+          {
+            dtype: "str",
+            str: "days",
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'countResponseItems',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.',
-                    },
-                ]
-            }
-        }
+      },
     },
-
-    {
-        id: 'checkResponseValueWithRegex',
-        categories: ['response-dependencies'],
-        label: 'Check response value with regex',
-        returnType: 'boolean',
-        color: 'yellow',
-        icon: 'regex',
-        slots: [
-            {
-                label: 'Item key',
-                required: true,
-                allowedTypes: [
-                    { id: 'item-keys', type: 'list-selector' },
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            },
-            {
-                label: 'Response slot key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            },
-            {
-                label: 'Regex pattern',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str', },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'], excludedExpressions: ['getAttribute'] }
-                ],
-            }
-        ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'checkResponseValueWithRegex',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.',
-                    },
-                    {
-                        dtype: 'str',
-                        str: '',
-                    },
-                ]
-            }
-        }
-    },
-
-    {
-        id: 'dateResponseDiffFromNow',
-        categories: ['response-dependencies'],
-        label: 'Get date response diff from now',
-        returnType: 'num',
-        icon: 'calendar-range',
-        slots: [
-            {
-                label: 'Item key',
-                required: true,
-                allowedTypes: [
-                    { id: 'item-keys', type: 'list-selector' },
-                    { id: 'text-input', type: 'str', },
-                ]
-            },
-            {
-                label: 'Response slot key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str', },
-                ]
-            },
-            {
-                label: 'Date unit',
-                required: true,
-                allowedTypes: [
-                    { id: 'date-unit-picker', type: 'list-selector' },
-                ]
-            }
-        ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'dateResponseDiffFromNow',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.',
-                    },
-                    {
-                        dtype: 'str',
-                        str: 'days',
-                    }
-                ]
-            }
-        }
-    },
-]
+  },
+];
 
 const templates: ExpressionDef[] = [
-    {
-        categories: ['templates'],
-        id: 'consent-given',
-        label: 'Consent question accepted',
-        returnType: 'boolean',
-        icon: 'clipboard-check',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'hasResponse',
-                data: [
-                    {
-                        dtype: 'str',
-                        str: ''
-                    },
-                    {
-                        dtype: 'str',
-                        str: 'rg.con'
-                    }
-                ]
-            }
-        },
-        isTemplateFor: 'hasResponse'
+  {
+    categories: ["templates"],
+    id: "consent-given",
+    label: "Consent question accepted",
+    returnType: "boolean",
+    icon: "clipboard-check",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "hasResponse",
+        data: [
+          {
+            dtype: "str",
+            str: "",
+          },
+          {
+            dtype: "str",
+            str: "rg.con",
+          },
+        ],
+      },
     },
+    isTemplateFor: "hasResponse",
+  },
 
-    {
-        categories: ['templates'],
-        id: 'singleChoiceGetNumOptionValue',
-        label: 'Single choice get numeric or date option value',
-        returnType: 'num',
-        icon: 'function',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
+  {
+    categories: ["templates"],
+    id: "singleChoiceGetNumOptionValue",
+    label: "Single choice get numeric or date option value",
+    returnType: "num",
+    icon: "function",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getResponseValueAsNum",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.scg.",
+          },
+        ],
+        metadata: {
+          slotTypes: ["item-keys", "text-input"],
+        },
+      },
+    },
+    isTemplateFor: "getResponseValueAsNum",
+  },
+
+  {
+    categories: ["templates"],
+    id: "multipleChoiceGetNumOptionValue",
+    label: "Multiple choice get numeric or date option value",
+    returnType: "num",
+    icon: "function",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getResponseValueAsNum",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.mcg.",
+          },
+        ],
+        metadata: {
+          slotTypes: ["item-keys", "text-input"],
+        },
+      },
+    },
+    isTemplateFor: "getResponseValueAsNum",
+  },
+
+  {
+    categories: ["templates"],
+    id: "multipleChoiceSelectionCount",
+    label: "Count number of selected options in multiple choice",
+    returnType: "num",
+    icon: "tally-5",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "countResponseItems",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.mcg",
+          },
+        ],
+        metadata: {
+          slotTypes: ["item-keys", "text-input"],
+        },
+      },
+    },
+    isTemplateFor: "countResponseItems",
+  },
+
+  {
+    categories: ["templates"],
+    id: "datePickerResponseValue",
+    label: "Get date picker response value",
+    returnType: "num",
+    icon: "calendar-days",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getResponseValueAsNum",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "rg.date",
+          },
+        ],
+        metadata: {
+          slotTypes: ["item-keys", "text-input"],
+        },
+      },
+    },
+    isTemplateFor: "getResponseValueAsNum",
+  },
+
+  {
+    categories: ["templates", "study-variables"],
+    id: "study-variable-string-equals",
+    label: "Study variable string equals",
+    returnType: "boolean",
+    icon: "function",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "eq",
+        data: [
+          {
+            dtype: "exp",
             exp: {
-                name: 'getResponseValueAsNum',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.scg.'
-                    }
-                ],
-                metadata: {
-                    slotTypes: ['item-keys', 'text-input']
-                }
+              name: "getStudyVariableString",
+              data: [{ dtype: "str", str: "" }],
             },
+          },
+          { dtype: "str", str: "" },
+        ],
+        metadata: {
+          slotTypes: [undefined, "text-input"],
         },
-        isTemplateFor: 'getResponseValueAsNum',
+      },
     },
-
-    {
-        categories: ['templates'],
-        id: 'multipleChoiceGetNumOptionValue',
-        label: 'Multiple choice get numeric or date option value',
-        returnType: 'num',
-        icon: 'function',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getResponseValueAsNum',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.mcg.'
-                    }
-                ],
-                metadata: {
-                    slotTypes: ['item-keys', 'text-input']
-                }
-            },
-        },
-        isTemplateFor: 'getResponseValueAsNum',
-    },
-
-    {
-        categories: ['templates'],
-        id: 'multipleChoiceSelectionCount',
-        label: 'Count number of selected options in multiple choice',
-        returnType: 'num',
-        icon: 'tally-5',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'countResponseItems',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.mcg'
-                    }
-                ],
-                metadata: {
-                    slotTypes: ['item-keys', 'text-input']
-                }
-            },
-        },
-        isTemplateFor: 'countResponseItems',
-    },
-
-    {
-        categories: ['templates'],
-        id: 'datePickerResponseValue',
-        label: 'Get date picker response value',
-        returnType: 'num',
-        icon: 'calendar-days',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getResponseValueAsNum',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: 'rg.date'
-                    }
-                ],
-                metadata: {
-                    slotTypes: ['item-keys', 'text-input']
-                }
-            },
-        },
-        isTemplateFor: 'getResponseValueAsNum',
-    },
-
-    {
-        categories: ['templates', 'study-variables'],
-        id: 'study-variable-string-equals',
-        label: 'Study variable string equals',
-        returnType: 'boolean',
-        icon: 'function',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'eq',
-                data: [
-                    {
-                        dtype: 'exp',
-                        exp: {
-                            name: 'getStudyVariableString',
-                            data: [
-                                { dtype: 'str', str: '' }
-                            ]
-                        }
-                    },
-                    { dtype: 'str', str: '' }
-                ],
-                metadata: {
-                    slotTypes: [undefined, 'text-input']
-                }
-            }
-        },
-        isTemplateFor: 'eq',
-    }
-]
+    isTemplateFor: "eq",
+  },
+];
 
 const participantFlags: ExpressionDef[] = [
-    {
-        categories: ['participant-flags'],
-        id: 'hasParticipantFlagKey',
-        label: 'Participant flag with key exists',
-        returnType: 'boolean',
-        icon: 'tag',
-        color: 'dark',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'text-input',
-                        type: 'str',
-                    }
-                ]
-            },
-
+  {
+    categories: ["participant-flags"],
+    id: "hasParticipantFlagKey",
+    label: "Participant flag with key exists",
+    returnType: "boolean",
+    icon: "tag",
+    color: "dark",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          {
+            id: "text-input",
+            type: "str",
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'hasParticipantFlagKey',
-                data: [
-                    {
-                        dtype: 'str',
-                        str: ''
-                    }
-                ]
-            }
-        }
-    },
-
-    {
-        categories: ['participant-flags'],
-        id: 'hasParticipantFlagKeyAndValue',
-        label: 'Participant flag with key and value exists',
-        returnType: 'boolean',
-        icon: 'tags',
-        color: 'dark',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'text-input',
-                        type: 'str',
-                    }
-                ]
-            },
-            {
-                label: 'Value',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'text-input',
-                        type: 'str',
-                    }
-                ]
-            }
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "hasParticipantFlagKey",
+        data: [
+          {
+            dtype: "str",
+            str: "",
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'hasParticipantFlagKeyAndValue',
-                data: [
-                    {
-                        dtype: 'str',
-                        str: ''
-                    },
-                    {
-                        dtype: 'str',
-                        str: ''
-                    }
-                ]
-            }
-        }
+      },
     },
+  },
 
-    {
-        categories: ['participant-flags'],
-        id: 'getParticipantFlagValue',
-        label: 'Get participant flag value',
-        returnType: 'str',
-        icon: 'tag',
-        color: 'dark',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    {
-                        id: 'text-input',
-                        type: 'str',
-                    }
-                ]
-            },
-
+  {
+    categories: ["participant-flags"],
+    id: "hasParticipantFlagKeyAndValue",
+    label: "Participant flag with key and value exists",
+    returnType: "boolean",
+    icon: "tags",
+    color: "dark",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          {
+            id: "text-input",
+            type: "str",
+          },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getParticipantFlagValue',
-                data: [
-                    {
-                        dtype: 'str',
-                        str: ''
-                    }
-                ]
-            }
-        }
+      },
+      {
+        label: "Value",
+        required: true,
+        allowedTypes: [
+          {
+            id: "text-input",
+            type: "str",
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "hasParticipantFlagKeyAndValue",
+        data: [
+          {
+            dtype: "str",
+            str: "",
+          },
+          {
+            dtype: "str",
+            str: "",
+          },
+        ],
+      },
     },
+  },
 
-    {
-        categories: ['participant-flags'],
-        id: 'parseParticipantFlagAsNum',
-        label: 'Parse participant flag as number',
-        returnType: 'num',
-        icon: 'tag',
-        slots: [],
-        defaultValue: {
-            dtype: 'exp',
+  {
+    categories: ["participant-flags"],
+    id: "getParticipantFlagValue",
+    label: "Get participant flag value",
+    returnType: "str",
+    icon: "tag",
+    color: "dark",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          {
+            id: "text-input",
+            type: "str",
+          },
+        ],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getParticipantFlagValue",
+        data: [
+          {
+            dtype: "str",
+            str: "",
+          },
+        ],
+      },
+    },
+  },
+
+  {
+    categories: ["participant-flags"],
+    id: "parseParticipantFlagAsNum",
+    label: "Parse participant flag as number",
+    returnType: "num",
+    icon: "tag",
+    slots: [],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "parseValueAsNum",
+        data: [
+          {
+            dtype: "exp",
             exp: {
-                name: 'parseValueAsNum',
-                data: [
-                    {
-                        dtype: 'exp',
-                        exp: {
-                            name: 'getParticipantFlagValue',
-                            data: [
-                                {
-                                    dtype: 'str',
-                                    str: ''
-                                }
-                            ]
-                        }
-                    }
-                ],
-            }
-        },
-        isTemplateFor: 'parseValueAsNum',
-    }
-]
+              name: "getParticipantFlagValue",
+              data: [
+                {
+                  dtype: "str",
+                  str: "",
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    isTemplateFor: "parseValueAsNum",
+  },
+];
 
 const studyVariables: ExpressionDef[] = [
-    {
-        categories: ['study-variables'],
-        id: 'hasStudyVariableKey',
-        label: 'Study variable key exists',
-        returnType: 'boolean',
-        icon: 'tag',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str' },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'] }
-                ]
-            },
+  {
+    categories: ["study-variables"],
+    id: "hasStudyVariableKey",
+    label: "Study variable key exists",
+    returnType: "boolean",
+    icon: "tag",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          { id: "exp-slot", type: "expression", allowedExpressionTypes: ["str"] },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'hasStudyVariableKey',
-                data: [
-                    { dtype: 'str', str: '' }
-                ]
-            }
-        }
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "hasStudyVariableKey",
+        data: [{ dtype: "str", str: "" }],
+      },
     },
-    {
-        categories: ['study-variables'],
-        id: 'getStudyVariableBoolean',
-        label: 'Get study variable as boolean',
-        returnType: 'boolean',
-        icon: 'function',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str' },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'] }
-                ]
-            },
+  },
+  {
+    categories: ["study-variables"],
+    id: "getStudyVariableBoolean",
+    label: "Get study variable as boolean",
+    returnType: "boolean",
+    icon: "function",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          { id: "exp-slot", type: "expression", allowedExpressionTypes: ["str"] },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getStudyVariableBoolean',
-                data: [
-                    { dtype: 'str', str: '' }
-                ]
-            }
-        }
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getStudyVariableBoolean",
+        data: [{ dtype: "str", str: "" }],
+      },
     },
-    {
-        categories: ['study-variables'],
-        id: 'getStudyVariableString',
-        label: 'Get study variable as string',
-        returnType: 'str',
-        icon: 'function',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str' },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'] }
-                ]
-            },
+  },
+  {
+    categories: ["study-variables"],
+    id: "getStudyVariableString",
+    label: "Get study variable as string",
+    returnType: "str",
+    icon: "function",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          { id: "exp-slot", type: "expression", allowedExpressionTypes: ["str"] },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getStudyVariableString',
-                data: [
-                    { dtype: 'str', str: '' }
-                ]
-            }
-        }
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getStudyVariableString",
+        data: [{ dtype: "str", str: "" }],
+      },
     },
-    {
-        categories: ['study-variables'],
-        id: 'getStudyVariableInt',
-        label: 'Get study variable as integer',
-        returnType: 'num',
-        icon: 'function',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str' },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'] }
-                ]
-            },
+  },
+  {
+    categories: ["study-variables"],
+    id: "getStudyVariableInt",
+    label: "Get study variable as integer",
+    returnType: "num",
+    icon: "function",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          { id: "exp-slot", type: "expression", allowedExpressionTypes: ["str"] },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getStudyVariableInt',
-                data: [
-                    { dtype: 'str', str: '' }
-                ]
-            }
-        }
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getStudyVariableInt",
+        data: [{ dtype: "str", str: "" }],
+      },
     },
-    {
-        categories: ['study-variables'],
-        id: 'getStudyVariableFloat',
-        label: 'Get study variable as float',
-        returnType: 'num',
-        icon: 'function',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str' },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'] }
-                ]
-            },
+  },
+  {
+    categories: ["study-variables"],
+    id: "getStudyVariableFloat",
+    label: "Get study variable as float",
+    returnType: "num",
+    icon: "function",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          { id: "exp-slot", type: "expression", allowedExpressionTypes: ["str"] },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getStudyVariableFloat',
-                data: [
-                    { dtype: 'str', str: '' }
-                ]
-            }
-        }
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getStudyVariableFloat",
+        data: [{ dtype: "str", str: "" }],
+      },
     },
-    {
-        categories: ['study-variables'],
-        id: 'getStudyVariableDate',
-        label: 'Get study variable as date (posix seconds)',
-        returnType: 'num',
-        icon: 'calendar-days',
-        slots: [
-            {
-                label: 'Key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str' },
-                    { id: 'exp-slot', type: 'expression', allowedExpressionTypes: ['str'] }
-                ]
-            },
+  },
+  {
+    categories: ["study-variables"],
+    id: "getStudyVariableDate",
+    label: "Get study variable as date (posix seconds)",
+    returnType: "num",
+    icon: "calendar-days",
+    slots: [
+      {
+        label: "Key",
+        required: true,
+        allowedTypes: [
+          { id: "text-input", type: "str" },
+          { id: "exp-slot", type: "expression", allowedExpressionTypes: ["str"] },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getStudyVariableDate',
-                data: [
-                    { dtype: 'str', str: '' }
-                ]
-            }
-        }
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getStudyVariableDate",
+        data: [{ dtype: "str", str: "" }],
+      },
     },
-]
+  },
+];
 
 export const surveyEngineRegistry: ExpressionDef[] = [
-    ...logicalOperators,
-    ...miscExpressions,
-    ...responseDependencies,
-    ...templates,
-    ...comparisonOperators,
-    ...advancedExpressions,
-    ...participantFlags,
-    ...studyVariables,
-    {
-        categories: ['response-dependencies'],
-        id: 'getSurveyItemValidation',
-        label: 'Is survey item validation true',
-        returnType: 'boolean',
-        icon: 'badge-check',
-        color: 'cyan',
-        slots: [
-            {
-                label: 'Item key',
-                required: true,
-                allowedTypes: [
-                    { id: 'item-keys', type: 'list-selector' },
-                    { id: 'text-input', type: 'str', },
-                ],
-            },
-            {
-                label: 'Validation key',
-                required: true,
-                allowedTypes: [
-                    { id: 'text-input', type: 'str', },
-                ],
-            },
+  ...logicalOperators,
+  ...miscExpressions,
+  ...responseDependencies,
+  ...templates,
+  ...comparisonOperators,
+  ...advancedExpressions,
+  ...participantFlags,
+  ...studyVariables,
+  {
+    categories: ["response-dependencies"],
+    id: "getSurveyItemValidation",
+    label: "Is survey item validation true",
+    returnType: "boolean",
+    icon: "badge-check",
+    color: "cyan",
+    slots: [
+      {
+        label: "Item key",
+        required: true,
+        allowedTypes: [
+          { id: "item-keys", type: "list-selector" },
+          { id: "text-input", type: "str" },
         ],
-        defaultValue: {
-            dtype: 'exp',
-            exp: {
-                name: 'getSurveyItemValidation',
-                data: [
-                    undefined,
-                    {
-                        dtype: 'str',
-                        str: '',
-                    },
-                ]
-            }
-        }
-    }
-]
+      },
+      {
+        label: "Validation key",
+        required: true,
+        allowedTypes: [{ id: "text-input", type: "str" }],
+      },
+    ],
+    defaultValue: {
+      dtype: "exp",
+      exp: {
+        name: "getSurveyItemValidation",
+        data: [
+          undefined,
+          {
+            dtype: "str",
+            str: "",
+          },
+        ],
+      },
+    },
+  },
+];

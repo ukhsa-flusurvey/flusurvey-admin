@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+# Formatting
+
+Format with oxfmt, using its defaults: run `pnpm format` before you commit (`pnpm format:check` checks without writing). Commits that only reformat go in `.git-blame-ignore-revs`.
+
 # case-admin and its platform copies
 
 Platforms run their own copy of this repo (for example the infectieradar and flusurvey admin apps). A copy is not a GitHub fork: it merges this repo's `main` to take changes. This file and `sync-script.sh` come from case-admin, so they are the same in every copy.

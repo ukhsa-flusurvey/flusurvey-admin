@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { logout } from "@/actions/auth/logout";
 import LoadingButton from "@/components/loading-button";
@@ -8,57 +8,43 @@ import Link from "next/link";
 import React from "react";
 
 interface AccessRequiredCardProps {
-    title: string;
-    children: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
 }
 
 /** Full-page card for a denied page: the reason, a link home and a logout button. */
 const AccessRequiredCard: React.FC<AccessRequiredCardProps> = (props) => {
-    const [isPending, startTransition] = React.useTransition();
+  const [isPending, startTransition] = React.useTransition();
 
-    return (
-        <div className="h-screen bg-gray-100 flex items-center justify-center">
-            <Card
-                variant={"opaque"}
+  return (
+    <div className="h-screen bg-gray-100 flex items-center justify-center">
+      <Card variant={"opaque"}>
+        <CardHeader>
+          <CardTitle>{props.title}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p>{props.children}</p>
+          <div className="mt-6 flex gap-6">
+            <Button variant={"outline"} asChild>
+              <Link href={"/"}>Go back to home</Link>
+            </Button>
+
+            <LoadingButton
+              isLoading={isPending}
+              variant={"default"}
+              onClick={() => {
+                startTransition(async () => {
+                  await logout("/auth/login?auto-login=false");
+                });
+              }}
             >
-                <CardHeader>
-                    <CardTitle>
-                        {props.title}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <p>
-                        {props.children}
-                    </p>
-                    <div className="mt-6 flex gap-6">
-                        <Button
-                            variant={'outline'}
-                            asChild
-                        >
-                            <Link
-                                href={'/'}
-                            >
-                                Go back to home
-                            </Link>
-                        </Button>
-
-                        <LoadingButton
-                            isLoading={isPending}
-                            variant={'default'}
-                            onClick={() => {
-                                startTransition(async () => {
-                                    await logout('/auth/login?auto-login=false');
-                                })
-                            }}>
-                            Logout
-                        </LoadingButton>
-                    </div>
-
-                </CardContent>
-
-            </Card>
-        </div>
-    );
-}
+              Logout
+            </LoadingButton>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
 
 export default AccessRequiredCard;

@@ -1,12 +1,11 @@
-import React from 'react';
-import { ItemComponent, ResponseItem } from 'survey-engine/data_types';
-
+import React from "react";
+import { ItemComponent, ResponseItem } from "survey-engine/data_types";
 
 interface SliderNumericRangeProps {
-    compDef: ItemComponent;
-    prefill?: ResponseItem;
-    responseChanged: (response: ResponseItem | undefined) => void;
-    languageCode: string;
+  compDef: ItemComponent;
+  prefill?: ResponseItem;
+  responseChanged: (response: ResponseItem | undefined) => void;
+  languageCode: string;
 }
 
 /* const applyPrefill = (pValues: undefined | ResponseItem): number[] => {
@@ -19,10 +18,8 @@ interface SliderNumericRangeProps {
 } */
 
 const SliderNumericRange: React.FC<SliderNumericRangeProps> = (props) => {
-    return (
-        <p>not implemented {props.compDef.key}</p>
-    );
-    /* const [response, setResponse] = useState<ResponseItem | undefined>(props.prefill);
+  return <p>not implemented {props.compDef.key}</p>;
+  /* const [response, setResponse] = useState<ResponseItem | undefined>(props.prefill);
     const [touched, setTouched] = useState(false);
 
     const [inputValues, setInputValues] = useState<number[]>(

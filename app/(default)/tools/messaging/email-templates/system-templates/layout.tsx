@@ -1,29 +1,22 @@
 import SystemMessagesSidebar from "./_components/SystemMessagesSidebar";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export const metadata = {
-    title: "System Email Templates",
-    description: "Configure email templates for system messages, like signup, password reset, etc.",
-}
+  title: "System Email Templates",
+  description: "Configure email templates for system messages, like signup, password reset, etc.",
+};
 
-export default function Layout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
-
-    return (
-        <div className="flex max-w-full h-full">
-            {
-                <div className='sticky top-0 h-screen shrink z-50'>
-                    <SystemMessagesSidebar />
-                </div>
-            }
-
-            <div className="grow overflow-hidden">
-                {children}
-            </div>
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex max-w-full h-full">
+      {
+        <div className="sticky top-0 h-screen shrink z-50">
+          <SystemMessagesSidebar />
         </div>
-    );
+      }
+
+      <div className="grow overflow-hidden">{children}</div>
+    </div>
+  );
 }

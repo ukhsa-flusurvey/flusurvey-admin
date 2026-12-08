@@ -1,29 +1,25 @@
-'use server';
+"use server";
 
 import { auth } from "@/auth";
 import { fetchCASEManagementAPI } from "@/utils/server/fetch-case-management-api";
 import { revalidatePath } from "next/cache";
 
-
-
 export const deleteStudyAction = async (studyKey: string) => {
-    const session = await auth();
-    if (!session || !session.CASEaccessToken) {
-        return { status: 401, error: 'Unauthorized' };
-    }
+  const session = await auth();
+  if (!session || !session.CASEaccessToken) {
+    return { status: 401, error: "Unauthorized" };
+  }
 
-    const url = `/v1/studies/${studyKey}`;
+  const url = `/v1/studies/${studyKey}`;
 
-    const resp = await fetchCASEManagementAPI(url,
-        session.CASEaccessToken,
-        {
-            method: 'DELETE',
-            revalidate: 0,
-        });
-    if (resp.status > 201) {
-        return { error: `Failed to create study: ${resp.status} - ${resp.body.error}` };
-    }
-    revalidatePath('/tools/study-configurator');
+  const resp = await fetchCASEManagementAPI(url, session.CASEaccessToken, {
+    method: "DELETE",
+    revalidate: 0,
+  });
+  if (resp.status > 201) {
+    return { error: `Failed to create study: ${resp.status} - ${resp.body.error}` };
+  }
+  revalidatePath("/tools/study-configurator");
 
-    return resp.body;
-}
+  return resp.body;
+};

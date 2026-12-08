@@ -1,8 +1,8 @@
-import clsx from 'clsx';
-import React, { ButtonHTMLAttributes } from 'react';
+import clsx from "clsx";
+import React, { ButtonHTMLAttributes } from "react";
 
 interface DialogBtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  color?: 'primary' | 'danger' | 'warning';
+  color?: "primary" | "danger" | "warning";
   outlined?: boolean;
   label: string;
   loading?: boolean;
@@ -11,25 +11,21 @@ interface DialogBtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const DialogBtn: React.FC<DialogBtnProps> = (props) => {
   const { className, loading, loadingLabel, outlined, ...other } = props;
-  const color = props.color ? props.color : 'primary';
+  const color = props.color ? props.color : "primary";
 
   return (
     <button
       {...other}
-      className={clsx(
-        className,
-        'btn',
-        `btn${outlined ? '-outline' : ''}-${color}`,
-      )}
+      className={clsx(className, "btn", `btn${outlined ? "-outline" : ""}-${color}`)}
     >
-      {loading ?
+      {loading ? (
         <div className="d-flex align-items-center">
-          <div className="spinner-border spinner-border-sm me-1" role="status">
-          </div>
+          <div className="spinner-border spinner-border-sm me-1" role="status"></div>
           <span>{loadingLabel}</span>
         </div>
-        :
-        <span>{props.label}</span>}
+      ) : (
+        <span>{props.label}</span>
+      )}
     </button>
   );
 };
