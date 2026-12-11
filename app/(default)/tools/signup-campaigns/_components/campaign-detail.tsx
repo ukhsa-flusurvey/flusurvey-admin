@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -8,6 +8,7 @@ import {
   MoreHorizontalIcon,
   CirclePauseIcon,
   PlayIcon,
+  SaveIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
@@ -115,6 +116,8 @@ export default function CampaignDetail(props: { campaignKey: string }) {
   const [editing, setEditing] = useState(false);
   const onDirtyChange = useCallback((dirty: boolean) => setEditing(dirty), []);
   const now = useNow();
+  // The details form's save, so the header's Save button can show it running.
+  const saving = useIsMutating({ mutationKey: api.update.mutationKey() }) > 0;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: api.pathKey() });
   const after = (message: string) => ({
@@ -161,8 +164,9 @@ export default function CampaignDetail(props: { campaignKey: string }) {
   const waitForSave = editing ? "Save or discard your changes first" : undefined;
   const change = { key: c.key, expectedRevision: c.revision };
 
+  // Bottom room for the floating unsaved-changes bar, so it never covers the last field.
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       <Crumbs current={c.key} />
       {campaign.error && (
         <div
@@ -186,11 +190,6 @@ export default function CampaignDetail(props: { campaignKey: string }) {
                 <StateBadge state={state} />
               </div>
               <p className={cn("text-sm", stateText[state])}>{described.detail}</p>
-              {editing && (
-                <p className="text-xs text-muted-foreground">
-                  Save or discard your changes to activate, set to draft or archive.
-                </p>
-              )}
             </div>
             <div className="flex items-center gap-2">
               <DropdownMenu>
@@ -222,6 +221,19 @@ export default function CampaignDetail(props: { campaignKey: string }) {
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
+              {/* Submits the details form; always there, so editing moves nothing. */}
+              {!archived && (
+                <LoadingButton
+                  type="submit"
+                  form="campaign-details"
+                  variant={editing ? "default" : "outline"}
+                  isLoading={saving}
+                  disabled={!editing || busy || !ready}
+                  title={editing ? undefined : "No changes to save"}
+                >
+                  <SaveIcon className="size-4" /> Save
+                </LoadingButton>
+              )}
               {archived ? (
                 <LoadingButton
                   isLoading={restore.isPending}
@@ -254,9 +266,6 @@ export default function CampaignDetail(props: { campaignKey: string }) {
           </div>
 
           <div className="flex min-w-0 items-center gap-2 rounded-lg border bg-slate-50 py-1.5 pe-1.5 ps-3">
-            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-              Signup link
-            </span>
             <span
               className={cn(
                 "min-w-0 grow truncate font-mono text-sm",

@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -55,10 +54,16 @@ function QuickPick(props: { disabled?: boolean; onClick: () => void; children: R
   );
 }
 
-/** "Runs for 30 days." when both dates are set and in order. */
+/** When an active campaign runs, given its dates; nothing for invalid dates (the form says why). */
 function runsFor(start: Date | undefined, end: Date | undefined) {
-  if (!start || !end || !(start < end)) return undefined;
-  return `Runs for ${formatDistanceStrict(start, end)}.`;
+  const valid = (d: Date | undefined) => !d || !Number.isNaN(d.getTime());
+  if (!valid(start) || !valid(end)) return undefined;
+  if (start && end)
+    return start < end ? `Runs for ${formatDistanceStrict(start, end)}.` : undefined;
+  if (start)
+    return "No end date: runs from its start until someone sets it back to draft or archives it.";
+  if (end) return "No start date: runs from when it's activated until its end.";
+  return "No dates: runs from when it's activated until someone sets it back to draft or archives it.";
 }
 
 /** Name, dates and notes of a campaign that isn't archived, saved from a bar that shows when edited. */
@@ -176,8 +181,7 @@ export default function DetailsForm(props: {
           <div>
             <legend className="text-base font-semibold">Schedule</legend>
             <p className="text-sm text-muted-foreground">
-              In {CAMPAIGN_TIME_ZONE_LABEL}. Without dates, an active campaign runs until someone
-              sets it back to draft or archives it.
+              Dates and times in {CAMPAIGN_TIME_ZONE_LABEL}.
             </p>
           </div>
           <div>
@@ -241,11 +245,17 @@ export default function DetailsForm(props: {
               </p>
             )}
           </div>
-          {runs && <p className="text-sm text-muted-foreground">{runs}</p>}
+          {/* Keeps its line when empty, so setting both dates doesn't move the form. */}
+          <p className="min-h-5 text-sm text-muted-foreground">{runs}</p>
         </fieldset>
 
         <div className="space-y-5 px-5 pt-5 pb-6 sm:px-6">
-          <h3 className="text-base font-semibold">About</h3>
+          <div>
+            <h3 className="text-base font-semibold">About</h3>
+            <p className="text-sm text-muted-foreground">
+              For the research team; participants don&apos;t see any of this.
+            </p>
+          </div>
           <FormField
             control={form.control}
             name="label"
@@ -255,9 +265,6 @@ export default function DetailsForm(props: {
                 <FormControl>
                   <Input {...field} disabled={disabled} />
                 </FormControl>
-                <FormDescription>
-                  For the research team; participants don&apos;t see it.
-                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -309,11 +316,20 @@ export default function DetailsForm(props: {
           </div>
         )}
 
-        {/* Shows only with unsaved changes, and stays in view while scrolling. */}
+        {/* Floats over the page with unsaved changes, so showing it moves nothing. */}
         {dirty && (
-          <div className="sticky bottom-4 z-20 mx-5 mb-5 flex items-center justify-between gap-3 rounded-lg border bg-slate-900 px-4 py-3 text-white shadow-lg">
-            <span className="text-sm">Unsaved changes</span>
-            <div className="flex gap-2">
+          <div
+            role="region"
+            aria-label="Unsaved changes"
+            className="fixed inset-x-4 bottom-6 z-50 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-xl bg-slate-900 py-3 pe-3 ps-5 text-white shadow-2xl ring-1 ring-black/10 animate-in fade-in-0 slide-in-from-bottom-4"
+          >
+            <div className="min-w-0 text-sm">
+              <p className="font-medium">Unsaved changes</p>
+              <p className="hidden text-xs text-slate-300 sm:block">
+                Save or discard them to activate, set to draft or archive.
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-2">
               <Button
                 type="button"
                 variant="ghost"
