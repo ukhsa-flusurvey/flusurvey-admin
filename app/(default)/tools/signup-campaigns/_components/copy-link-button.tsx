@@ -18,10 +18,25 @@ export async function copyLink(link: string): Promise<boolean> {
   }
 }
 
-/** An icon button that copies a signup link. */
-export default function CopyLinkButton(props: { link: string }) {
+/** A button that copies a signup link: an icon only, or with the word "Copy" (`labelled`). */
+export default function CopyLinkButton(props: { link: string; labelled?: boolean }) {
   const [copied, setCopied] = useState(false);
   const Icon = copied ? CheckIcon : CopyIcon;
+  const onClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (await copyLink(props.link)) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    }
+  };
+  if (props.labelled) {
+    return (
+      <Button variant="outline" size="sm" className="h-8 shrink-0 bg-white" onClick={onClick}>
+        <Icon className="size-4 sm:me-1.5" />
+        <span className="sr-only sm:not-sr-only">Copy</span>
+      </Button>
+    );
+  }
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -30,13 +45,7 @@ export default function CopyLinkButton(props: { link: string }) {
           size="icon"
           className="size-8 shrink-0"
           aria-label="Copy signup link"
-          onClick={async (e) => {
-            e.stopPropagation();
-            if (await copyLink(props.link)) {
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            }
-          }}
+          onClick={onClick}
         >
           <Icon className="size-4" />
         </Button>

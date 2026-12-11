@@ -1,12 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRightIcon, MegaphoneIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { ChevronRightIcon, FunnelIcon, MegaphoneIcon, PlusIcon, SearchIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Table,
   TableBody,
@@ -15,9 +17,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { displayLink, signupLink } from "@/lib/signup-campaigns/display";
 import { getCampaignState, type CampaignState } from "@/lib/signup-campaigns/model";
+import { cn } from "@/lib/utils";
 import { useTRPC } from "@/lib/trpc/client";
 import CopyLinkButton from "./copy-link-button";
 import NewCampaignDialog from "./new-campaign-dialog";
@@ -26,15 +28,74 @@ import StateBadge from "./state-badge";
 import { useCampaignsStatus } from "./use-campaigns-status";
 import { useNow } from "./use-now";
 
-type Filter = "all" | CampaignState;
-const FILTERS: Array<{ id: Filter; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "active", label: "Live" },
-  { id: "scheduled", label: "Scheduled" },
-  { id: "draft", label: "Drafts" },
-  { id: "expired", label: "Expired" },
-  { id: "archived", label: "Archived" },
-];
+const STATES: CampaignState[] = ["active", "scheduled", "draft", "expired", "archived"];
+
+/** Picks the states the list shows; none picked shows all but archived campaigns. */
+function StateFilter(props: {
+  selected: CampaignState[];
+  counts: Record<CampaignState, number>;
+  onChange: (selected: CampaignState[]) => void;
+}) {
+  const { selected, counts, onChange } = props;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" className="shrink-0">
+          <FunnelIcon className="size-4 me-1.5" />
+          Filter
+          {/* Always takes its place, so the button (and the popover under it) doesn't move. */}
+          <span
+            aria-hidden={!selected.length}
+            className={cn(
+              "ms-1.5 inline-flex size-5 items-center justify-center rounded-full bg-slate-900 text-xs text-white tabular-nums",
+              !selected.length && "invisible",
+            )}
+          >
+            {selected.length}
+          </span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 p-0">
+        <fieldset className="p-2">
+          <legend className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+            State
+          </legend>
+          {STATES.map((state) => (
+            <label
+              key={state}
+              className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-slate-50"
+            >
+              <Checkbox
+                checked={selected.includes(state)}
+                onCheckedChange={(on) =>
+                  onChange(on ? [...selected, state] : selected.filter((s) => s !== state))
+                }
+              />
+              <StateBadge state={state} />
+              <span className="ms-auto text-xs text-muted-foreground tabular-nums">
+                {counts[state]}
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        <div className="flex items-center justify-between gap-2 border-t px-4 py-2">
+          <span className="text-xs text-muted-foreground">
+            {selected.length ? `${selected.length} selected` : "Archived hidden"}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2"
+            disabled={!selected.length}
+            onClick={() => onChange([])}
+          >
+            Clear filters
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 function Validity(props: { validFrom?: Date; validUntil?: Date; state: CampaignState; now: Date }) {
   const { validFrom, validUntil, state, now } = props;
@@ -54,9 +115,11 @@ export default function CampaignList() {
   const router = useRouter();
   const { ready, webappUrl } = useCampaignsStatus();
   const list = useQuery(
-    trpc.ext["signup-campaigns"].list.queryOptions(undefined, { enabled: ready }),
+    trpc.ext["signup-campaigns"].list.queryOptions(undefined, {
+      enabled: ready,
+    }),
   );
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<CampaignState[]>([]);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -67,24 +130,20 @@ export default function CampaignList() {
     [list.data, now],
   );
   const counts = useMemo(() => {
-    const c: Record<Filter, number> = {
-      all: 0,
+    const c: Record<CampaignState, number> = {
       active: 0,
       scheduled: 0,
       draft: 0,
       expired: 0,
       archived: 0,
     };
-    for (const x of campaigns) {
-      c[x.state]++;
-      if (x.state !== "archived") c.all++;
-    }
+    for (const x of campaigns) c[x.state]++;
     return c;
   }, [campaigns]);
   const query = search.trim().toLowerCase();
   const shown = campaigns.filter(
     (c) =>
-      (filter === "all" ? c.state !== "archived" : c.state === filter) &&
+      (filter.length ? filter.includes(c.state) : c.state !== "archived") &&
       (!query || c.key.includes(query) || c.label.toLowerCase().includes(query)),
   );
   const open = (key: string) => router.push(`/tools/signup-campaigns/${key}`);
@@ -105,36 +164,8 @@ export default function CampaignList() {
       </header>
 
       {campaigns.length > 0 && (
-        <div className="flex flex-col gap-3 border-t px-5 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          <nav aria-label="Filter by state" className="-mx-1 flex gap-1 overflow-x-auto">
-            {FILTERS.filter((f) => f.id === "all" || counts[f.id] > 0 || filter === f.id).map(
-              (f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={filter === f.id}
-                  onClick={() => setFilter(f.id)}
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                    filter === f.id
-                      ? "bg-slate-900 text-white"
-                      : "text-slate-600 hover:bg-slate-100",
-                  )}
-                >
-                  {f.label}
-                  <span
-                    className={cn(
-                      "text-xs tabular-nums",
-                      filter === f.id ? "text-slate-300" : "text-slate-400",
-                    )}
-                  >
-                    {counts[f.id]}
-                  </span>
-                </button>
-              ),
-            )}
-          </nav>
-          <div className="relative lg:w-72">
+        <div className="flex items-center gap-2 border-t px-5 py-3 sm:px-6">
+          <div className="relative min-w-0 grow sm:max-w-sm">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
@@ -144,6 +175,7 @@ export default function CampaignList() {
               className="pl-9"
             />
           </div>
+          <StateFilter selected={filter} counts={counts} onChange={setFilter} />
         </div>
       )}
 
@@ -183,7 +215,7 @@ export default function CampaignList() {
               className="font-medium text-primary underline-offset-4 hover:underline"
               onClick={() => {
                 setSearch("");
-                setFilter("all");
+                setFilter([]);
               }}
             >
               Show all

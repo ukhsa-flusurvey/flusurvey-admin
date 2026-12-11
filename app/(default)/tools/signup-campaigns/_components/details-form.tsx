@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { formatDistanceStrict } from "date-fns";
 import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -37,6 +38,28 @@ import { useTRPC } from "@/lib/trpc/client";
 import DateTimeField from "./date-time-field";
 
 type Output = z.output<typeof campaignDetailsFormSchema>;
+
+/** A small pill button that fills in a date. */
+function QuickPick(props: { disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="h-7 rounded-full px-2.5 text-xs font-normal"
+      disabled={props.disabled}
+      onClick={props.onClick}
+    >
+      {props.children}
+    </Button>
+  );
+}
+
+/** "Runs for 30 days." when both dates are set and in order. */
+function runsFor(start: Date | undefined, end: Date | undefined) {
+  if (!start || !end || !(start < end)) return undefined;
+  return `Runs for ${formatDistanceStrict(start, end)}.`;
+}
 
 /** Name, dates and notes of a campaign that isn't archived, saved from a bar that shows when edited. */
 export default function DetailsForm(props: {
@@ -74,7 +97,9 @@ export default function DetailsForm(props: {
         );
         setBase(saved);
         form.reset(campaignToDetailsForm(saved));
-        await queryClient.invalidateQueries({ queryKey: trpc.ext["signup-campaigns"].pathKey() });
+        await queryClient.invalidateQueries({
+          queryKey: trpc.ext["signup-campaigns"].pathKey(),
+        });
       },
     }),
   );
@@ -119,16 +144,25 @@ export default function DetailsForm(props: {
   const endIn = (add: { days?: number; months?: number }) => {
     const start = zonedToInstant(form.getValues("startDate"), form.getValues("startTime"));
     const from = start && start > new Date() ? start : new Date();
-    setDates("end", { date: addToUkDate(instantToZoned(from).date, add), time: "23:59" });
+    setDates("end", {
+      date: addToUkDate(instantToZoned(from).date, add),
+      time: "23:59",
+    });
   };
   const disabled = props.disabled || update.isPending;
   const errors = form.formState.errors;
+  const [startDate, startTime, endDate, endTime] = form.watch([
+    "startDate",
+    "startTime",
+    "endDate",
+    "endTime",
+  ]);
+  const runs = runsFor(zonedToInstant(startDate, startTime), zonedToInstant(endDate, endTime));
 
   return (
     <Form {...form}>
       <form
         id="campaign-details"
-        className="space-y-6"
         onSubmit={form.handleSubmit((v) =>
           update.mutate({
             key: base.key,
@@ -137,64 +171,57 @@ export default function DetailsForm(props: {
           }),
         )}
       >
-        <FormField
-          control={form.control}
-          name="label"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Name</FormLabel>
-              <FormControl>
-                <Input {...field} disabled={disabled} />
-              </FormControl>
-              <FormDescription>
-                For the research team; participants don&apos;t see it.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <fieldset className="space-y-4" disabled={disabled}>
-          <legend className="text-sm font-medium">Dates</legend>
-          <p className="-mt-2 text-sm text-muted-foreground">
-            In {CAMPAIGN_TIME_ZONE_LABEL}. Without dates, an active campaign is live until someone
-            sets it back to draft or archives it.
-          </p>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label htmlFor="campaign-start" className="text-sm text-slate-700">
-                Starts
+        {/* Schedule first: the dates are what editors change most. */}
+        <fieldset className="min-w-0 space-y-3 border-b px-5 pt-5 pb-6 sm:px-6" disabled={disabled}>
+          <div>
+            <legend className="text-base font-semibold">Schedule</legend>
+            <p className="text-sm text-muted-foreground">
+              In {CAMPAIGN_TIME_ZONE_LABEL}. Without dates, an active campaign runs until someone
+              sets it back to draft or archives it.
+            </p>
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <label htmlFor="campaign-start" className="w-10 text-sm text-muted-foreground">
+                From
               </label>
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto p-0"
+              <DateTimeField
+                id="campaign-start"
+                placeholder="No start date"
+                defaultTime="00:00"
+                disabled={disabled}
+                invalid={!!errors.startDate}
+                value={{ date: startDate, time: startTime }}
+                onChange={(v) => setDates("start", v)}
+              />
+              <QuickPick
                 disabled={disabled}
                 onClick={() => setDates("start", instantToZoned(new Date()))}
               >
                 Now
-              </Button>
+              </QuickPick>
             </div>
-            <DateTimeField
-              id="campaign-start"
-              placeholder="No start date"
-              defaultTime="00:00"
-              disabled={disabled}
-              invalid={!!errors.startDate}
-              value={{ date: form.watch("startDate"), time: form.watch("startTime") }}
-              onChange={(v) => setDates("start", v)}
-            />
             {errors.startDate && (
-              <p className="text-sm font-medium text-destructive">{errors.startDate.message}</p>
+              <p className="mt-1.5 text-sm font-medium text-destructive sm:ps-[52px]">
+                {errors.startDate.message}
+              </p>
             )}
           </div>
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="campaign-end" className="text-sm text-slate-700">
-                Ends
+          <div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <label htmlFor="campaign-end" className="w-10 text-sm text-muted-foreground">
+                Until
               </label>
-              <div className="flex gap-3">
+              <DateTimeField
+                id="campaign-end"
+                placeholder="No end date"
+                defaultTime="23:59"
+                disabled={disabled}
+                invalid={!!errors.endDate}
+                value={{ date: endDate, time: endTime }}
+                onChange={(v) => setDates("end", v)}
+              />
+              <div className="flex gap-1.5">
                 {(
                   [
                     ["+2 weeks", { days: 14 }],
@@ -202,60 +229,63 @@ export default function DetailsForm(props: {
                     ["+3 months", { months: 3 }],
                   ] as const
                 ).map(([label, add]) => (
-                  <Button
-                    key={label}
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0"
-                    disabled={disabled}
-                    onClick={() => endIn(add)}
-                  >
+                  <QuickPick key={label} disabled={disabled} onClick={() => endIn(add)}>
                     {label}
-                  </Button>
+                  </QuickPick>
                 ))}
               </div>
             </div>
-            <DateTimeField
-              id="campaign-end"
-              placeholder="No end date"
-              defaultTime="23:59"
-              disabled={disabled}
-              invalid={!!errors.endDate}
-              value={{ date: form.watch("endDate"), time: form.watch("endTime") }}
-              onChange={(v) => setDates("end", v)}
-            />
-            {errors.endDate ? (
-              <p className="text-sm font-medium text-destructive">{errors.endDate.message}</p>
-            ) : (
-              <p className="text-sm text-muted-foreground">The campaign stops at this time.</p>
+            {errors.endDate && (
+              <p className="mt-1.5 text-sm font-medium text-destructive sm:ps-[52px]">
+                {errors.endDate.message}
+              </p>
             )}
           </div>
+          {runs && <p className="text-sm text-muted-foreground">{runs}</p>}
         </fieldset>
 
-        <FormField
-          control={form.control}
-          name="internalNotes"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Notes</FormLabel>
-              <FormControl>
-                <Textarea
-                  {...field}
-                  rows={3}
-                  disabled={disabled}
-                  placeholder="Where and how the link is shared"
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <div className="space-y-5 px-5 pt-5 pb-6 sm:px-6">
+          <h3 className="text-base font-semibold">About</h3>
+          <FormField
+            control={form.control}
+            name="label"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input {...field} disabled={disabled} />
+                </FormControl>
+                <FormDescription>
+                  For the research team; participants don&apos;t see it.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="internalNotes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    rows={3}
+                    disabled={disabled}
+                    placeholder="Where and how the link is shared"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
 
         {update.error && (
           <div
             role="alert"
-            className="flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+            className="mx-5 mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:mx-6"
           >
             <p className="grow">
               {conflict
@@ -281,7 +311,7 @@ export default function DetailsForm(props: {
 
         {/* Shows only with unsaved changes, and stays in view while scrolling. */}
         {dirty && (
-          <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-lg border bg-slate-900 px-4 py-3 text-white shadow-lg">
+          <div className="sticky bottom-4 z-20 mx-5 mb-5 flex items-center justify-between gap-3 rounded-lg border bg-slate-900 px-4 py-3 text-white shadow-lg">
             <span className="text-sm">Unsaved changes</span>
             <div className="flex gap-2">
               <Button

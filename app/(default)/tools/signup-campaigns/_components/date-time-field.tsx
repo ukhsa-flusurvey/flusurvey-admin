@@ -43,7 +43,7 @@ export default function DateTimeField(props: {
   const endMonth = new Date(Math.max(today.getFullYear() + 5, selected?.getFullYear() ?? 0), 11);
 
   return (
-    <div className="flex gap-2">
+    <div className="flex w-full items-center gap-2 sm:w-auto">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -53,7 +53,7 @@ export default function DateTimeField(props: {
             disabled={props.disabled}
             aria-invalid={props.invalid}
             className={cn(
-              "min-w-0 grow justify-start font-normal",
+              "min-w-0 grow justify-start font-normal sm:w-44 sm:grow-0",
               !date && "text-muted-foreground",
               props.invalid && "border-destructive",
             )}
@@ -74,7 +74,10 @@ export default function DateTimeField(props: {
             endMonth={endMonth}
             onSelect={(d) => {
               if (d)
-                props.onChange({ date: format(d, "yyyy-MM-dd"), time: time || props.defaultTime });
+                props.onChange({
+                  date: format(d, "yyyy-MM-dd"),
+                  time: time || props.defaultTime,
+                });
               setOpen(false);
             }}
           />
@@ -83,7 +86,7 @@ export default function DateTimeField(props: {
       <Input
         type="time"
         aria-label={`${props.placeholder}: time`}
-        className="w-28 shrink-0"
+        className="w-[6.5rem] shrink-0 sm:w-28"
         value={time}
         disabled={props.disabled || !date}
         onChange={(e) => props.onChange({ date, time: e.target.value })}
