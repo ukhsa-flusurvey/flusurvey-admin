@@ -65,6 +65,14 @@ describe("CampaignWelcomeBox", () => {
     expect(render("", { imageId, imageAlt: " Logo " }, "/img/a")).toContain('alt="Logo"');
   });
 
+  it("fills the frame with the image unless asked to show it whole", () => {
+    const imageId = "a".repeat(64);
+    expect(render("", { imageId, imageAlt: "Photo" }, "/img/a")).toContain("object-cover");
+    expect(render("", { imageId, imageAlt: "Logo", imageFit: "contain" }, "/img/a")).toContain(
+      "object-contain",
+    );
+  });
+
   it("keeps the starting number of an ordered list", () => {
     expect(render("3. Three\n4. Four")).toContain('<ol start="3"');
   });

@@ -42,7 +42,7 @@ Without the first two, the module shows that it isn't configured and the rest of
   - `label`, `internalNotes`: for researchers only.
   - `status`: `draft` or `active`. `archivedAt` and `archivedBy` are set while the campaign is archived.
   - `validFrom`, `validUntil` (optional dates): the campaign is live from `validFrom` and until just before `validUntil`.
-  - `content`: one entry per app locale, `{ lang, headline, bodyMarkdown, imageId?, imageAlt? }`. `imageAlt` is always set when `imageId` is.
+  - `content`: one entry per app locale, `{ lang, headline, bodyMarkdown, imageId?, imageAlt?, imageFit? }`. `imageAlt` is always set when `imageId` is. `imageFit` is `cover` (the image fills its frame and may be cropped, for photos) or `contain` (shown whole on a light tint, for logos); unset means `cover`. The box shows the image as a banner on top on phones and as a column on the right on wider screens.
   - `revision` goes up by one with every change; `createdAt`/`createdBy`, `updatedAt`/`updatedBy`, with `{ id, email }` for who.
 - `campaign_revisions`: append-only; the campaign as it was after each change, with `changeType` (create, update, archive, restore, import), `changedBy` and `changedAt`.
 - `campaign_images`: `_id` is the sha256 of the bytes, `data` the bytes as BinData, `mimeType` their type.
