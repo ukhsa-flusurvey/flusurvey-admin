@@ -1,5 +1,6 @@
 import Markdown, { type Components } from "react-markdown";
 import type { CampaignLocaleContent } from "@/lib/signup-campaigns/schemas";
+import { cn } from "@/lib/utils";
 
 // The admin preview of the box on the webapp's signup page. The webapp has its own copy of the box;
 // keep the two in step (see lib/signup-campaigns/README.md). No hooks, so it renders on the server
@@ -77,12 +78,32 @@ export interface CampaignWelcomeBoxProps {
 export function CampaignWelcomeBox({ content, imageSrc }: CampaignWelcomeBoxProps) {
   const imageAlt = content.imageAlt?.trim();
   const showImage = Boolean(content.imageId && imageSrc && imageAlt);
+  const whole = content.imageFit === "contain";
   return (
+    // Phones: the image is a banner across the top. Wider: a column on the right as tall as the text.
     <section
       lang={content.lang}
-      className="border border-primary text-secondary-foreground p-4 rounded-md flex flex-col md:flex-row items-start justify-between mb-6 max-w-[600px] w-full mx-auto gap-4"
+      className="border border-primary text-secondary-foreground rounded-md overflow-hidden flex flex-col md:flex-row-reverse mb-6 max-w-[600px] w-full mx-auto"
     >
-      <div className="grow min-w-0 break-words">
+      {showImage && (
+        <div
+          className={cn(
+            "relative shrink-0 h-[170px] md:h-auto md:min-h-[150px] md:w-[210px]",
+            whole && "bg-primary/5",
+          )}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- the box only gets the image ID, and next/image needs its size */}
+          <img
+            src={imageSrc}
+            alt={imageAlt}
+            className={cn(
+              "absolute inset-0 size-full",
+              whole ? "object-contain p-4" : "object-cover",
+            )}
+          />
+        </div>
+      )}
+      <div className="grow min-w-0 break-words p-4 md:self-center">
         <h2 className="font-bold text-lg">{content.headline}</h2>
         {content.bodyMarkdown.trim() && (
           <div className="mt-2 text-sm flex flex-col gap-2">
@@ -98,10 +119,6 @@ export function CampaignWelcomeBox({ content, imageSrc }: CampaignWelcomeBoxProp
           </div>
         )}
       </div>
-      {showImage && (
-        // eslint-disable-next-line @next/next/no-img-element -- the box only gets the image ID, and next/image needs its size
-        <img src={imageSrc} alt={imageAlt} className="max-w-[220px] h-auto shrink-0" />
-      )}
     </section>
   );
 }

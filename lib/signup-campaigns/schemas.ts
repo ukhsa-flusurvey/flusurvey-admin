@@ -31,6 +31,8 @@ export const campaignLocaleContentSchema = z
     bodyMarkdown: z.string().max(4000),
     imageId: imageIdSchema.optional(),
     imageAlt: z.string().trim().min(1).max(300).optional(),
+    /** `cover` fills the image's frame (cropping it), as for a photo; `contain` shows it whole, as for a logo. Cover when unset. */
+    imageFit: z.enum(["cover", "contain"]).optional(),
   })
   .refine((c) => !c.imageId || c.imageAlt, {
     message: "An image needs alt text",
