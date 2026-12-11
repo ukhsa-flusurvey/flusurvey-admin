@@ -1,0 +1,215 @@
+import "server-only";
+
+import { TRPCError } from "@trpc/server";
+import type { Db } from "mongodb";
+import { z } from "zod";
+import {
+  archiveCampaign,
+  createCampaign,
+  getCampaign,
+  listCampaignRevisions,
+  listCampaigns,
+  restoreCampaign,
+  updateCampaign,
+} from "@/lib/signup-campaigns/admin-queries";
+import { CampaignError } from "@/lib/signup-campaigns/campaign-changes";
+import { changedFields } from "@/lib/signup-campaigns/display";
+import { getCampaignsDb, isCampaignsDbConfigured } from "@/lib/signup-campaigns/db";
+import {
+  ensureSignupCampaignIndexes,
+  missingSignupCampaignIndexes,
+} from "@/lib/signup-campaigns/indexes";
+import {
+  campaignKeySchema,
+  newCampaignSchema,
+  type Campaign,
+  type ChangedBy,
+} from "@/lib/signup-campaigns/schemas";
+import { changedByFromToken, toCampaignTRPCError } from "@/lib/signup-campaigns/trpc-helpers";
+import { adminProcedure, moduleProcedure, router } from "@/lib/trpc/init";
+
+export const SIGNUP_CAMPAIGNS_MODULE_ID = "signup-campaigns";
+
+/** Answers the campaign code's errors with the right tRPC error instead of a 500. */
+const withCampaignErrors = <T extends typeof adminProcedure>(procedure: T) =>
+  procedure.use(async ({ next }) => {
+    const result = await next();
+    if (!result.ok && result.error.code === "INTERNAL_SERVER_ERROR") {
+      const mapped = toCampaignTRPCError(result.error.cause);
+      if (mapped) throw mapped;
+    }
+    return result;
+  });
+
+/** Users with the module's app role (and admins), with the campaign database as `ctx.db`. */
+const campaignsProcedure = withCampaignErrors(moduleProcedure(SIGNUP_CAMPAIGNS_MODULE_ID)).use(
+  async ({ next }) => next({ ctx: { db: await getCampaignsDb() } }),
+);
+
+/** For changes: also who makes them, and only once the indexes exist. */
+const writeProcedure = campaignsProcedure.use(async ({ ctx, next }) => {
+  const missing = await missingSignupCampaignIndexes(ctx.db);
+  if (missing.length) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message:
+        "The campaign database isn't set up yet (its indexes are missing); an admin sets it up under Database setup",
+    });
+  }
+  return next({ ctx: { by: changedByFromToken(ctx.accessToken, ctx.session?.user?.email) } });
+});
+
+const keyInput = z.object({ key: campaignKeySchema });
+const changeInput = z.object({ key: campaignKeySchema, expectedRevision: z.number().int().min(1) });
+
+/** The webapp's base URL, for signup links; flusurvey.net unless the environment says otherwise. */
+const webappUrl = () => process.env.SIGNUP_CAMPAIGNS_WEBAPP_URL || "https://flusurvey.net";
+
+/**
+ * Changes some editable fields and keeps the others as they are in the revision the editor
+ * loaded; a campaign that has moved on since fails with a conflict. The welcome box content isn't
+ * edited here yet (CAMP-9), so every change keeps it.
+ */
+async function changeFields(
+  db: Db,
+  key: string,
+  expectedRevision: number,
+  by: ChangedBy,
+  change: Partial<Pick<Campaign, "label" | "internalNotes" | "status">> &
+    Partial<Record<"validFrom" | "validUntil", Date | undefined>>,
+) {
+  const current = await getCampaign(db, key);
+  if (!current) throw new CampaignError("not-found", `No campaign with the key ${key}`);
+  if (current.revision !== expectedRevision) {
+    throw new CampaignError(
+      "conflict",
+      `The campaign changed since revision ${expectedRevision}; reload it`,
+    );
+  }
+  const { label, internalNotes, status, validFrom, validUntil, content } = {
+    ...current,
+    ...change,
+  };
+  return updateCampaign(
+    db,
+    key,
+    expectedRevision,
+    { label, internalNotes, status, validFrom, validUntil, content },
+    by,
+  );
+}
+
+export const signupCampaignsRouter = router({
+  /**
+   * Whether the campaign database is configured, reachable and set up; admins may set it up.
+   * Also the webapp's URL for signup links.
+   */
+  status: withCampaignErrors(moduleProcedure(SIGNUP_CAMPAIGNS_MODULE_ID)).query(async ({ ctx }) => {
+    const base = {
+      missingIndexes: [] as string[],
+      canSetUp: ctx.permissions.isAdmin,
+      webappUrl: webappUrl(),
+    };
+    if (!isCampaignsDbConfigured()) {
+      return { ...base, state: "not-configured" as const };
+    }
+    try {
+      const missingIndexes = await missingSignupCampaignIndexes(await getCampaignsDb());
+      return {
+        ...base,
+        state: missingIndexes.length ? ("missing-indexes" as const) : ("ready" as const),
+        missingIndexes,
+      };
+    } catch (err) {
+      console.error("Signup campaigns: can't check the database:", err);
+      return { ...base, state: "unreachable" as const };
+    }
+  }),
+
+  /** Creates the indexes; admins only. Safe to run again. */
+  createIndexes: withCampaignErrors(adminProcedure).mutation(async () => {
+    const db = await getCampaignsDb();
+    await ensureSignupCampaignIndexes(db);
+    return { missingIndexes: await missingSignupCampaignIndexes(db) };
+  }),
+
+  /** All campaigns, archived ones included, most recently changed first. */
+  list: campaignsProcedure.query(async ({ ctx }) => {
+    return listCampaigns(ctx.db);
+  }),
+
+  get: campaignsProcedure.input(keyInput).query(async ({ ctx, input }) => {
+    const campaign = await getCampaign(ctx.db, input.key);
+    if (!campaign)
+      throw new TRPCError({ code: "NOT_FOUND", message: `No campaign with the key ${input.key}` });
+    return campaign;
+  }),
+
+  /** The campaign's revisions, newest first, each with the fields it changed. */
+  revisions: campaignsProcedure.input(keyInput).query(async ({ ctx, input }) => {
+    const revisions = await listCampaignRevisions(ctx.db, input.key);
+    return revisions.map((r, i) => ({
+      ...r,
+      changed: changedFields(revisions[i + 1]?.snapshot, r.snapshot),
+    }));
+  }),
+
+  /** A new campaign starts as a draft without dates or welcome box. */
+  create: writeProcedure
+    .input(
+      z.object({
+        key: campaignKeySchema,
+        label: z.string().trim().min(1).max(100),
+        internalNotes: z.string().max(2000),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const campaign = await createCampaign(
+        ctx.db,
+        newCampaignSchema.parse({ ...input, status: "draft" }),
+        ctx.by,
+      );
+      return campaign;
+    }),
+
+  /** Name, notes and dates; dates left out are cleared. */
+  update: writeProcedure
+    .input(
+      changeInput.extend({
+        label: z.string().trim().min(1).max(100),
+        internalNotes: z.string().max(2000),
+        validFrom: z.date().optional(),
+        validUntil: z.date().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { key, expectedRevision, label, internalNotes, validFrom, validUntil } = input;
+      const campaign = await changeFields(ctx.db, key, expectedRevision, ctx.by, {
+        label,
+        internalNotes,
+        validFrom,
+        validUntil,
+      });
+      return campaign;
+    }),
+
+  /** Activates a campaign (live within its dates) or sets it back to a draft. */
+  setStatus: writeProcedure
+    .input(changeInput.extend({ status: z.enum(["draft", "active"]) }))
+    .mutation(async ({ ctx, input }) => {
+      const campaign = await changeFields(ctx.db, input.key, input.expectedRevision, ctx.by, {
+        status: input.status,
+      });
+      return campaign;
+    }),
+
+  archive: writeProcedure.input(changeInput).mutation(async ({ ctx, input }) => {
+    const campaign = await archiveCampaign(ctx.db, input.key, input.expectedRevision, ctx.by);
+    return campaign;
+  }),
+
+  restore: writeProcedure.input(changeInput).mutation(async ({ ctx, input }) => {
+    const campaign = await restoreCampaign(ctx.db, input.key, input.expectedRevision, ctx.by);
+    return campaign;
+  }),
+});
