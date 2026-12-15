@@ -4,7 +4,10 @@ import {
   campaignToDetailsForm,
   detailsFormToFields,
   emptyNewCampaignForm,
+  emptyWelcomeBox,
   newCampaignFormSchema,
+  welcomeBoxFormSchema,
+  welcomeBoxMessage,
 } from "./form";
 import type { Campaign } from "./schemas";
 
@@ -34,6 +37,7 @@ describe("campaignDetailsFormSchema", () => {
     startTime: "",
     endDate: "",
     endTime: "",
+    boxes: { en: null },
   };
 
   it("accepts no dates", () => {
@@ -81,14 +85,125 @@ describe("details form and campaign", () => {
       internalNotes: "notes",
       validFrom: campaign.validFrom,
       validUntil: undefined,
+      content: {},
     });
+  });
+});
+
+describe("welcome boxes in the details form", () => {
+  const photo = "a".repeat(64);
+  const stored = {
+    lang: "en",
+    bodyMarkdown: "## Welcome\n\nHi **there**",
+    imageId: photo,
+    imageAlt: "A stand",
+  };
+  const withBox = (): Campaign => ({
+    ...base(),
+    content: { en: stored, cy: { lang: "cy", headline: "Croeso", bodyMarkdown: "" } },
+  });
+  const save = (c: Campaign, change: (f: ReturnType<typeof campaignToDetailsForm>) => void) => {
+    const form = campaignToDetailsForm(c);
+    change(form);
+    return detailsFormToFields(campaignDetailsFormSchema.parse(form), c).content;
+  };
+
+  it("fills in the box of each webapp locale, or null", () => {
+    expect(campaignToDetailsForm(base()).boxes).toEqual({ en: null });
+    expect(campaignToDetailsForm(withBox()).boxes.en).toEqual({
+      ...stored,
+      imageFit: "cover",
+    });
+  });
+
+  it("keeps an unchanged box exactly as stored, and boxes of other locales", () => {
+    const content = save(withBox(), () => {});
+    expect(content).toEqual(withBox().content);
+    // No imageFit added to a box that had none.
+    expect(content.en).not.toHaveProperty("imageFit");
+  });
+
+  it("stores a changed box", () => {
+    const content = save(withBox(), (f) => {
+      f.boxes.en!.bodyMarkdown = "Hello";
+      f.boxes.en!.imageFit = "contain";
+    });
+    expect(content.en).toEqual({ ...stored, bodyMarkdown: "Hello", imageFit: "contain" });
+    expect(content.cy).toEqual(withBox().content.cy);
+  });
+
+  it("drops the alt text and fit along with the image", () => {
+    const content = save(withBox(), (f) => {
+      f.boxes.en!.imageId = "";
+    });
+    expect(content.en).toEqual({ lang: "en", bodyMarkdown: stored.bodyMarkdown });
+  });
+
+  it("adds and removes a box", () => {
+    const added = save(base(), (f) => {
+      f.boxes.en = { ...emptyWelcomeBox("en"), bodyMarkdown: "New" };
+    });
+    expect(added).toEqual({ en: { lang: "en", bodyMarkdown: "New" } });
+    const removed = save(withBox(), (f) => {
+      f.boxes.en = null;
+    });
+    expect(removed).toEqual({ cy: withBox().content.cy });
+  });
+
+  describe("a headline from before CAMP-16", () => {
+    const legacy = (): Campaign => ({
+      ...base(),
+      content: { en: { lang: "en", headline: "Welcome *all* <b>", bodyMarkdown: "Hi" } },
+    });
+
+    it("opens as the message's first heading, escaped", () => {
+      expect(campaignToDetailsForm(legacy()).boxes.en?.bodyMarkdown).toBe(
+        "## Welcome \\*all\\* \\<b\\>\n\nHi",
+      );
+      expect(welcomeBoxMessage({ headline: "Hello", bodyMarkdown: " " })).toBe("## Hello");
+      expect(welcomeBoxMessage({ bodyMarkdown: "Hi" })).toBe("Hi");
+    });
+
+    it("stays stored while the box is unchanged, and goes once it is edited", () => {
+      expect(save(legacy(), () => {})).toEqual(legacy().content);
+      const edited = save(legacy(), (f) => {
+        f.boxes.en!.bodyMarkdown += " there";
+      });
+      expect(edited.en).toEqual({
+        lang: "en",
+        bodyMarkdown: "## Welcome \\*all\\* \\<b\\>\n\nHi there",
+      });
+    });
+  });
+});
+
+describe("welcomeBoxFormSchema", () => {
+  const box = { ...emptyWelcomeBox("en"), bodyMarkdown: "Hi" };
+
+  it("needs alt text with an image only", () => {
+    expect(welcomeBoxFormSchema.safeParse(box).success).toBe(true);
+    const result = welcomeBoxFormSchema.safeParse({ ...box, imageId: "a".repeat(64) });
+    expect(result.error?.issues[0].path).toEqual(["imageAlt"]);
+    expect(
+      welcomeBoxFormSchema.safeParse({ ...box, imageId: "a".repeat(64), imageAlt: "Logo" }).success,
+    ).toBe(true);
+  });
+
+  it("needs a message and a language tag", () => {
+    expect(welcomeBoxFormSchema.safeParse({ ...box, bodyMarkdown: " \n" }).success).toBe(false);
+    expect(welcomeBoxFormSchema.safeParse({ ...box, lang: "english" }).success).toBe(false);
+    expect(welcomeBoxFormSchema.safeParse({ ...box, lang: "zh-HK" }).success).toBe(true);
   });
 });
 
 describe("detailsFormToFields keeps dates the editor didn't change", () => {
   it("keeps the stored instant, seconds and the first of a repeated hour included", () => {
     // 00:30 UTC on 31 Oct 2027 is the first 01:30 in the UK that day (BST); seconds set too.
-    const stored = { validFrom: new Date("2027-10-31T00:30:15Z"), validUntil: undefined };
+    const stored = {
+      validFrom: new Date("2027-10-31T00:30:15Z"),
+      validUntil: undefined,
+      content: {},
+    };
     const form = campaignToDetailsForm({ ...base(), ...stored });
     const fields = detailsFormToFields(
       campaignDetailsFormSchema.parse({ ...form, internalNotes: "new" }),
@@ -98,7 +213,11 @@ describe("detailsFormToFields keeps dates the editor didn't change", () => {
   });
 
   it("converts a date the editor changed", () => {
-    const stored = { validFrom: new Date("2027-10-31T00:30:00Z"), validUntil: undefined };
+    const stored = {
+      validFrom: new Date("2027-10-31T00:30:00Z"),
+      validUntil: undefined,
+      content: {},
+    };
     const form = { ...campaignToDetailsForm({ ...base(), ...stored }), startTime: "09:00" };
     expect(
       detailsFormToFields(campaignDetailsFormSchema.parse(form), stored).validFrom?.toISOString(),

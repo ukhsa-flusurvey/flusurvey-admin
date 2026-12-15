@@ -4,6 +4,6 @@ flusurvey-admin is a copy of [case-admin](https://github.com/case-framework/case
 
 ## `package.json` and `pnpm-lock.yaml`
 
-- **What:** dependencies `mongodb` and `sharp`; dev dependency `vitest`; scripts `test` and `test:integration`.
-- **Why:** the signup campaigns code (`lib/signup-campaigns/`, flusurvey only) needs them for its storage, its images and its tests. Signup campaigns are a flusurvey-only feature for now; case-admin gets them if another platform wants them.
+- **What:** dependencies `mongodb`, `sharp` and the CodeMirror 6 packages (`@codemirror/state`, `view`, `commands`, `language`, `lang-markdown`, already installed through `@mdxeditor/editor`, so keep their versions in step with it); dev dependency `vitest`; scripts `test` and `test:integration`.
+- **Why:** the signup campaigns code (`lib/signup-campaigns/`, flusurvey only) needs them for its storage, its images, its welcome box editor and its tests. Signup campaigns are a flusurvey-only feature for now; case-admin gets them if another platform wants them.
 - **When syncing:** keep both sides' changes; regenerate `pnpm-lock.yaml` with `pnpm install` rather than merging it by hand.

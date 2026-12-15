@@ -9,6 +9,7 @@ import {
   getCampaign,
   listCampaignRevisions,
   listCampaigns,
+  missingCampaignImages,
   restoreCampaign,
   updateCampaign,
 } from "@/lib/signup-campaigns/admin-queries";
@@ -16,10 +17,16 @@ import { CampaignError } from "@/lib/signup-campaigns/campaign-changes";
 import { changedFields } from "@/lib/signup-campaigns/display";
 import { getCampaignsDb, isCampaignsDbConfigured } from "@/lib/signup-campaigns/db";
 import {
+  CAMPAIGN_IMAGE_LIMITS,
+  processCampaignImage,
+  saveCampaignImage,
+} from "@/lib/signup-campaigns/images";
+import {
   ensureSignupCampaignIndexes,
   missingSignupCampaignIndexes,
 } from "@/lib/signup-campaigns/indexes";
 import {
+  campaignContentSchema,
   campaignKeySchema,
   newCampaignSchema,
   type Campaign,
@@ -67,15 +74,14 @@ const webappUrl = () => process.env.SIGNUP_CAMPAIGNS_WEBAPP_URL || "https://flus
 
 /**
  * Changes some editable fields and keeps the others as they are in the revision the editor
- * loaded; a campaign that has moved on since fails with a conflict. The welcome box content isn't
- * edited here yet (CAMP-9), so every change keeps it.
+ * loaded; a campaign that has moved on since fails with a conflict.
  */
 async function changeFields(
   db: Db,
   key: string,
   expectedRevision: number,
   by: ChangedBy,
-  change: Partial<Pick<Campaign, "label" | "internalNotes" | "status">> &
+  change: Partial<Pick<Campaign, "label" | "internalNotes" | "status" | "content">> &
     Partial<Record<"validFrom" | "validUntil", Date | undefined>>,
 ) {
   const current = await getCampaign(db, key);
@@ -172,7 +178,10 @@ export const signupCampaignsRouter = router({
       return campaign;
     }),
 
-  /** Name, notes and dates; dates left out are cleared. */
+  /**
+   * Name, notes, dates and the welcome boxes; dates left out are cleared, and `content` replaces
+   * all boxes. Every image a box shows must have been uploaded first.
+   */
   update: writeProcedure
     .input(
       changeInput.extend({
@@ -180,17 +189,49 @@ export const signupCampaignsRouter = router({
         internalNotes: z.string().max(2000),
         validFrom: z.date().optional(),
         validUntil: z.date().optional(),
+        content: campaignContentSchema,
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { key, expectedRevision, label, internalNotes, validFrom, validUntil } = input;
+      const { key, expectedRevision, label, internalNotes, validFrom, validUntil, content } = input;
+      const imageIds = Object.values(content).flatMap((box) => (box.imageId ? [box.imageId] : []));
+      const missing = await missingCampaignImages(ctx.db, [...new Set(imageIds)]);
+      if (missing.length) {
+        throw new CampaignError(
+          "unknown-image",
+          "An image of the welcome box isn't stored; upload it again",
+        );
+      }
       const campaign = await changeFields(ctx.db, key, expectedRevision, ctx.by, {
         label,
         internalNotes,
         validFrom,
         validUntil,
+        content,
       });
       return campaign;
+    }),
+
+  /**
+   * Checks, re-encodes and stores an image for a welcome box, and returns its ID. The box shows it
+   * once the campaign is saved with that ID; an image never saved stays stored, unused.
+   */
+  uploadImage: writeProcedure
+    .input(
+      z.object({
+        // Base64 of at most 5 MB.
+        dataBase64: z
+          .base64()
+          .max(
+            Math.ceil(CAMPAIGN_IMAGE_LIMITS.maxUploadBytes / 3) * 4,
+            "The file is larger than 5 MB",
+          ),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const image = await processCampaignImage(Buffer.from(input.dataBase64, "base64"));
+      await saveCampaignImage(ctx.db, image, ctx.by);
+      return { id: image.id, width: image.width, height: image.height };
     }),
 
   /** Activates a campaign (live within its dates) or sets it back to a draft. */

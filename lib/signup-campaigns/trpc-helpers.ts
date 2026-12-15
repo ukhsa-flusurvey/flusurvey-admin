@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { MongoNetworkError, MongoServerSelectionError } from "mongodb";
 import { ZodError } from "zod";
 import { CampaignError, type CampaignErrorCode } from "./campaign-changes";
+import { CampaignImageError } from "./images";
 import type { ChangedBy } from "./schemas";
 
 // For the signup campaigns tRPC router, without a database, so the unit tests cover them.
@@ -12,6 +13,7 @@ const campaignErrorCodes: Record<CampaignErrorCode, TRPCError["code"]> = {
   "key-taken": "CONFLICT",
   archived: "PRECONDITION_FAILED",
   "not-archived": "PRECONDITION_FAILED",
+  "unknown-image": "BAD_REQUEST",
 };
 
 /**
@@ -21,6 +23,9 @@ const campaignErrorCodes: Record<CampaignErrorCode, TRPCError["code"]> = {
 export function toCampaignTRPCError(err: unknown): TRPCError | undefined {
   if (err instanceof CampaignError) {
     return new TRPCError({ code: campaignErrorCodes[err.code], message: err.message, cause: err });
+  }
+  if (err instanceof CampaignImageError) {
+    return new TRPCError({ code: "BAD_REQUEST", message: err.message, cause: err });
   }
   if (err instanceof ZodError) {
     const issue = err.issues[0];

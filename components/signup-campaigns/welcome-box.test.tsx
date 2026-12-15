@@ -1,20 +1,24 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { welcomeBoxMessage } from "@/lib/signup-campaigns/form";
 import { CampaignWelcomeBox, safeWelcomeBoxUrl } from "./welcome-box";
 
 const render = (bodyMarkdown: string, extra: object = {}, imageSrc?: string) =>
   renderToStaticMarkup(
-    <CampaignWelcomeBox
-      content={{ lang: "zh-HK", headline: "Welcome <b>", bodyMarkdown, ...extra }}
-      imageSrc={imageSrc}
-    />,
+    <CampaignWelcomeBox content={{ lang: "zh-HK", bodyMarkdown, ...extra }} imageSrc={imageSrc} />,
   );
 
 describe("CampaignWelcomeBox", () => {
-  it("renders the headline as text in an h2, with lang", () => {
-    const html = render("");
+  it("sets lang, and starts with the first paragraph when there is no heading", () => {
+    const html = render("Hello");
     expect(html).toContain('lang="zh-HK"');
-    expect(html).toContain('<h2 class="font-bold text-lg">Welcome &lt;b&gt;</h2>');
+    expect(html).not.toContain("<h2");
+    expect(html).toMatch(/gap-2"><p>Hello<\/p>/);
+  });
+
+  it("shows a headline stored before CAMP-16 as text in an h2", () => {
+    const html = render("Hi", { headline: "Welcome <b>" });
+    expect(html).toContain('<h2 class="font-bold text-lg">Welcome &lt;b&gt;</h2><p>Hi</p>');
   });
 
   it("drops raw HTML", () => {
@@ -39,11 +43,19 @@ describe("CampaignWelcomeBox", () => {
     expect(html).toContain("rel");
   });
 
-  it("maps headings to h3 and h4 only", () => {
+  it("keeps a legacy headline's text once it is moved into the message", () => {
+    const shown = (headline: string) =>
+      render(welcomeBoxMessage({ headline, bodyMarkdown: "" })).match(/<h2[^>]*>(.*?)<\/h2>/)?.[1];
+    expect(shown("Welcome #")).toBe("Welcome #");
+    expect(shown("Tom & Jerry &copy;")).toBe("Tom &amp; Jerry &amp;copy;");
+    expect(shown("#1 *fans* [here] <b>")).toBe("#1 *fans* [here] &lt;b&gt;");
+  });
+
+  it("maps headings to h2 and h3 only, under the page's h1", () => {
     const html = render("# One\n\n## Two\n\n### Three\n\n###### Six");
-    expect(html).not.toMatch(/<h[156]/);
+    expect(html).not.toMatch(/<h[1456]/);
+    expect(html.match(/<h2 class="font-bold text-lg"/g)).toHaveLength(2);
     expect(html.match(/<h3/g)).toHaveLength(2);
-    expect(html.match(/<h4/g)).toHaveLength(2);
   });
 
   it("unwraps elements outside the allowed set", () => {
@@ -65,12 +77,16 @@ describe("CampaignWelcomeBox", () => {
     expect(render("", { imageId, imageAlt: " Logo " }, "/img/a")).toContain('alt="Logo"');
   });
 
-  it("fills the frame with the image unless asked to show it whole", () => {
+  it("fills the frame with a photo unless asked to show the image whole, without a fade", () => {
     const imageId = "a".repeat(64);
-    expect(render("", { imageId, imageAlt: "Photo" }, "/img/a")).toContain("object-cover");
-    expect(render("", { imageId, imageAlt: "Logo", imageFit: "contain" }, "/img/a")).toContain(
-      "object-contain",
-    );
+    const photo = render("", { imageId, imageAlt: "Photo" }, "/img/a");
+    expect(photo).toContain("object-cover");
+    expect(photo).not.toContain("mask-image");
+    // At most 400 px wide in the narrow layout, so it isn't cropped to a strip.
+    expect(photo).toContain("max-w-[400px]");
+    const logo = render("", { imageId, imageAlt: "Logo", imageFit: "contain" }, "/img/a");
+    expect(logo).toContain("object-contain");
+    expect(logo).toContain("w-[162px] h-[100px]");
   });
 
   it("keeps the starting number of an ordered list", () => {

@@ -18,7 +18,8 @@ export type CampaignErrorCode =
   | "conflict"
   | "key-taken"
   | "archived"
-  | "not-archived";
+  | "not-archived"
+  | "unknown-image";
 
 export class CampaignError extends Error {
   constructor(

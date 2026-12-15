@@ -118,6 +118,8 @@ export default function CampaignDetail(props: { campaignKey: string }) {
   const now = useNow();
   // The details form's save, so the header's Save button can show it running.
   const saving = useIsMutating({ mutationKey: api.update.mutationKey() }) > 0;
+  // Saving waits for an image upload to finish (the details form checks this too).
+  const uploading = useIsMutating({ mutationKey: api.uploadImage.mutationKey() }) > 0;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: api.pathKey() });
   const after = (message: string) => ({
@@ -161,8 +163,17 @@ export default function CampaignDetail(props: { campaignKey: string }) {
   const state = described.state;
   const archived = state === "archived";
   const busy = setStatus.isPending || archive.isPending || restore.isPending;
-  const waitForSave = editing ? "Save or discard your changes first" : undefined;
+  // An image still uploading is an edit too: archiving or a status change would drop it.
+  const pending = editing || uploading;
+  const waitForSave = pending ? "Save or discard your changes first" : undefined;
   const change = { key: c.key, expectedRevision: c.revision };
+
+  const historyCard = (
+    <aside className="rounded-xl border bg-white p-5 shadow-sm">
+      <h3 className="mb-4 text-sm font-semibold">History</h3>
+      <CampaignHistory campaignKey={c.key} enabled={ready} />
+    </aside>
+  );
 
   // Bottom room for the floating unsaved-changes bar, so it never covers the last field.
   return (
@@ -211,7 +222,7 @@ export default function CampaignDetail(props: { campaignKey: string }) {
                     <>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
-                        disabled={editing}
+                        disabled={pending}
                         className="text-destructive focus:text-destructive"
                         onSelect={() => setConfirmArchive(true)}
                       >
@@ -228,7 +239,7 @@ export default function CampaignDetail(props: { campaignKey: string }) {
                   form="campaign-details"
                   variant={editing ? "default" : "outline"}
                   isLoading={saving}
-                  disabled={!editing || busy || !ready}
+                  disabled={!editing || busy || !ready || uploading}
                   title={editing ? undefined : "No changes to save"}
                 >
                   <SaveIcon className="size-4" /> Save
@@ -245,7 +256,7 @@ export default function CampaignDetail(props: { campaignKey: string }) {
               ) : c.status === "draft" ? (
                 <LoadingButton
                   isLoading={setStatus.isPending}
-                  disabled={busy || !ready || editing}
+                  disabled={busy || !ready || pending}
                   title={waitForSave}
                   onClick={() => setStatus.mutate({ ...change, status: "active" })}
                 >
@@ -255,7 +266,7 @@ export default function CampaignDetail(props: { campaignKey: string }) {
                 <LoadingButton
                   variant="outline"
                   isLoading={setStatus.isPending}
-                  disabled={busy || !ready || editing}
+                  disabled={busy || !ready || pending}
                   title={waitForSave}
                   onClick={() => setStatus.mutate({ ...change, status: "draft" })}
                 >
@@ -304,9 +315,9 @@ export default function CampaignDetail(props: { campaignKey: string }) {
         </dl>
       </section>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className="rounded-xl border bg-white shadow-sm">
-          {archived ? (
+      {archived ? (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <section className="rounded-xl border bg-white shadow-sm">
             <dl className="divide-y px-5 py-2 sm:px-6">
               <Row label="Name">{c.label}</Row>
               <Row label="Starts">
@@ -323,22 +334,20 @@ export default function CampaignDetail(props: { campaignKey: string }) {
                 <span className="whitespace-pre-wrap">{c.internalNotes || "—"}</span>
               </Row>
             </dl>
-          ) : (
-            <DetailsForm
-              key={c.key}
-              campaign={c}
-              disabled={!ready || busy}
-              onReload={refresh}
-              onDirtyChange={onDirtyChange}
-            />
-          )}
-        </section>
-
-        <aside className="rounded-xl border bg-white p-5 shadow-sm">
-          <h3 className="mb-4 text-sm font-semibold">History</h3>
-          <CampaignHistory campaignKey={c.key} enabled={ready} />
-        </aside>
-      </div>
+          </section>
+          {historyCard}
+        </div>
+      ) : (
+        // The welcome box first, then the schedule and notes with the history beside them.
+        <DetailsForm
+          key={c.key}
+          campaign={c}
+          disabled={!ready || busy}
+          onReload={refresh}
+          onDirtyChange={onDirtyChange}
+          aside={historyCard}
+        />
+      )}
 
       <AlertDialog open={confirmArchive} onOpenChange={setConfirmArchive}>
         <AlertDialogContent>

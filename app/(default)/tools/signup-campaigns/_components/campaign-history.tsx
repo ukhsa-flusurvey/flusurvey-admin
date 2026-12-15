@@ -92,7 +92,14 @@ export default function CampaignHistory(props: { campaignKey: string; enabled: b
         })}
       </ol>
       {revisions.data.length > FIRST && (
-        <Button variant="link" size="sm" className="mt-3 h-auto p-0" onClick={() => setAll(!all)}>
+        <Button
+          // The card can sit inside the campaign's details form; this must not submit it.
+          type="button"
+          variant="link"
+          size="sm"
+          className="mt-3 h-auto p-0"
+          onClick={() => setAll(!all)}
+        >
           {all ? "Show fewer" : `Show all ${revisions.data.length} changes`}
         </Button>
       )}
