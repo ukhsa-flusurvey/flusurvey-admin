@@ -17,7 +17,11 @@ import type {
   ChangedBy,
   NewCampaign,
 } from "./schemas";
-import { campaignRevisionsCollection, campaignsCollection } from "./queries";
+import {
+  campaignImagesCollection,
+  campaignRevisionsCollection,
+  campaignsCollection,
+} from "./queries";
 
 // Writes for the admin; the rules are in campaign-changes.ts. Every change replaces the campaign
 // only if its `revision` is still the one the editor loaded (optimistic locking), then appends a
@@ -41,6 +45,16 @@ export async function listCampaignRevisions(db: Db, key: string): Promise<Campai
     .find({ campaignKey: key }, withoutId)
     .sort({ revision: -1 })
     .toArray();
+}
+
+/** The image IDs among `ids` that aren't in `campaign_images`. */
+export async function missingCampaignImages(db: Db, ids: string[]): Promise<string[]> {
+  if (!ids.length) return [];
+  const found = await campaignImagesCollection(db)
+    .find({ _id: { $in: ids } }, { projection: { _id: 1 } })
+    .toArray();
+  const present = new Set(found.map((img) => img._id));
+  return ids.filter((id) => !present.has(id));
 }
 
 const isDuplicateKey = (err: unknown) => err instanceof MongoServerError && err.code === 11000;

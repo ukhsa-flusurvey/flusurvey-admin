@@ -41,6 +41,16 @@ describe("campaignLocaleContentSchema", () => {
     expect(campaignLocaleContentSchema.parse(base)).toEqual(base);
   });
 
+  it("takes a message without a headline, and needs one or the other", () => {
+    expect(
+      campaignLocaleContentSchema.parse({ lang: "en", bodyMarkdown: "## Hi\n\nThere" }),
+    ).toEqual({ lang: "en", bodyMarkdown: "## Hi\n\nThere" });
+    expect(campaignLocaleContentSchema.safeParse({ ...base, bodyMarkdown: "" }).success).toBe(true);
+    expect(
+      campaignLocaleContentSchema.safeParse({ lang: "en", bodyMarkdown: " \n " }).success,
+    ).toBe(false);
+  });
+
   it("requires alt text with an image", () => {
     expect(campaignLocaleContentSchema.safeParse({ ...base, imageId }).success).toBe(false);
     expect(

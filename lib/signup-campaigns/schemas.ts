@@ -18,6 +18,10 @@ export const imageIdSchema = z.string().regex(/^[a-f0-9]{64}$/, "Expected a sha2
 
 export const CAMPAIGN_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export const campaignImageTypeSchema = z.enum(CAMPAIGN_IMAGE_TYPES);
+/** Largest upload accepted, before re-encoding. */
+export const CAMPAIGN_IMAGE_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+/** Shortest acceptable longest side: anything smaller looks blurred in the box's frame. */
+export const CAMPAIGN_IMAGE_MIN_DIMENSION = 300;
 export type CampaignImageType = z.infer<typeof campaignImageTypeSchema>;
 
 /** The welcome box for one app locale. `lang` is the language the text is written in (a BCP 47 tag). */
@@ -27,7 +31,8 @@ export const campaignLocaleContentSchema = z
       .string()
       .trim()
       .regex(/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "Expected a language tag such as en or zh-HK"),
-    headline: z.string().trim().min(1).max(120),
+    /** Before CAMP-16: a plain-text title above the message. Optional now; the editor moves it into the message. */
+    headline: z.string().trim().min(1).max(120).optional(),
     bodyMarkdown: z.string().max(4000),
     imageId: imageIdSchema.optional(),
     imageAlt: z.string().trim().min(1).max(300).optional(),
@@ -37,6 +42,10 @@ export const campaignLocaleContentSchema = z
   .refine((c) => !c.imageId || c.imageAlt, {
     message: "An image needs alt text",
     path: ["imageAlt"],
+  })
+  .refine((c) => c.headline || c.bodyMarkdown.trim(), {
+    message: "A welcome box needs a message",
+    path: ["bodyMarkdown"],
   });
 export type CampaignLocaleContent = z.infer<typeof campaignLocaleContentSchema>;
 

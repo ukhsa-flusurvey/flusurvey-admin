@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { processCampaignImage, saveCampaignImage } from "./images";
+import { missingCampaignImages } from "./admin-queries";
 import { campaignImagesCollection, getCampaignImage } from "./queries";
 import { setupTestMongo } from "./test/mongo";
 
@@ -12,7 +13,7 @@ const solid = (width: number, height: number) =>
 
 describe("saveCampaignImage", () => {
   it("stores an image once by its hash and reads it back", async () => {
-    const image = await processCampaignImage(await solid(50, 50).png().toBuffer());
+    const image = await processCampaignImage(await solid(400, 300).png().toBuffer());
     expect(await saveCampaignImage(db(), image, alice)).toBe(image.id);
     expect(await saveCampaignImage(db(), image, { id: "u2", email: "bob@example.com" })).toBe(
       image.id,
@@ -22,8 +23,8 @@ describe("saveCampaignImage", () => {
     const stored = await campaignImagesCollection(db()).findOne({ _id: image.id });
     expect(stored).toMatchObject({
       mimeType: "image/png",
-      width: 50,
-      height: 50,
+      width: 400,
+      height: 300,
       byteLength: image.data.byteLength,
       createdBy: alice,
     });
@@ -36,5 +37,13 @@ describe("saveCampaignImage", () => {
   it("returns null for unknown or malformed IDs", async () => {
     expect(await getCampaignImage(db(), "f".repeat(64))).toBeNull();
     expect(await getCampaignImage(db(), "../etc/passwd")).toBeNull();
+  });
+
+  it("names the IDs that aren't stored", async () => {
+    const image = await processCampaignImage(await solid(400, 300).png().toBuffer());
+    await saveCampaignImage(db(), image, alice);
+    const unknown = "f".repeat(64);
+    expect(await missingCampaignImages(db(), [image.id, unknown])).toEqual([unknown]);
+    expect(await missingCampaignImages(db(), [])).toEqual([]);
   });
 });

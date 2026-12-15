@@ -31,6 +31,16 @@ describe("detectCampaignImageType", () => {
 });
 
 describe("processCampaignImage", () => {
+  it("refuses an image under 300 px on its longest side", async () => {
+    await expectImageError(
+      processCampaignImage(await solid(299, 120).png().toBuffer()),
+      "too-small",
+    );
+    await expect(
+      processCampaignImage(await solid(300, 60).png().toBuffer()),
+    ).resolves.toMatchObject({ width: 300, height: 60 });
+  });
+
   it("resizes to 1200 px, keeps the format and hashes the result", async () => {
     const image = await processCampaignImage(await solid(2400, 1200).png().toBuffer());
     expect(image).toMatchObject({ mimeType: "image/png", width: 1200, height: 600 });
@@ -50,7 +60,7 @@ describe("processCampaignImage", () => {
   });
 
   it("re-encodes WebP as WebP", async () => {
-    const image = await processCampaignImage(await solid(100, 100).webp().toBuffer());
+    const image = await processCampaignImage(await solid(400, 300).webp().toBuffer());
     expect(image.mimeType).toBe("image/webp");
     expect(detectCampaignImageType(image.data)).toBe("image/webp");
   });

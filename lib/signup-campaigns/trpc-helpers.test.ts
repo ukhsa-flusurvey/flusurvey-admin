@@ -2,6 +2,7 @@ import { MongoNetworkError } from "mongodb";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { CampaignError } from "./campaign-changes";
+import { CampaignImageError } from "./images";
 import { changedByFromToken, toCampaignTRPCError } from "./trpc-helpers";
 
 const token = (payload: object) =>
@@ -14,9 +15,15 @@ describe("toCampaignTRPCError", () => {
     ["key-taken", "CONFLICT"],
     ["archived", "PRECONDITION_FAILED"],
     ["not-archived", "PRECONDITION_FAILED"],
+    ["unknown-image", "BAD_REQUEST"],
   ] as const)("answers a CampaignError %s with %s and its message", (code, trpcCode) => {
     const err = toCampaignTRPCError(new CampaignError(code, "the message"));
     expect(err).toMatchObject({ code: trpcCode, message: "the message" });
+  });
+
+  it("answers a refused image with BAD_REQUEST and its message", () => {
+    const err = toCampaignTRPCError(new CampaignImageError("too-small", "Too small"));
+    expect(err).toMatchObject({ code: "BAD_REQUEST", message: "Too small" });
   });
 
   it("answers a validation error with BAD_REQUEST, naming the field", () => {

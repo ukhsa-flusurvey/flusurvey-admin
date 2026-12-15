@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Markdown, { type Components } from "react-markdown";
 import type { CampaignLocaleContent } from "@/lib/signup-campaigns/schemas";
 import { cn } from "@/lib/utils";
@@ -41,14 +42,17 @@ export function safeWelcomeBoxUrl(url: string): string | undefined {
   }
 }
 
-// The box headline is an h2 under the page's h1, so Markdown headings become h3 (# and ##) or h4.
+const heading = "font-bold text-lg";
+const subheading = "font-semibold";
+
+// Headings sit under the page's h1: # and ## (the message's heading) become h2, the rest h3.
 const components: Components = {
-  h1: ({ children }) => <h3 className="font-semibold text-base">{children}</h3>,
-  h2: ({ children }) => <h3 className="font-semibold text-base">{children}</h3>,
-  h3: ({ children }) => <h4 className="font-semibold">{children}</h4>,
-  h4: ({ children }) => <h4 className="font-semibold">{children}</h4>,
-  h5: ({ children }) => <h4 className="font-semibold">{children}</h4>,
-  h6: ({ children }) => <h4 className="font-semibold">{children}</h4>,
+  h1: ({ children }) => <h2 className={heading}>{children}</h2>,
+  h2: ({ children }) => <h2 className={heading}>{children}</h2>,
+  h3: ({ children }) => <h3 className={subheading}>{children}</h3>,
+  h4: ({ children }) => <h3 className={subheading}>{children}</h3>,
+  h5: ({ children }) => <h3 className={subheading}>{children}</h3>,
+  h6: ({ children }) => <h3 className={subheading}>{children}</h3>,
   ul: ({ children }) => <ul className="list-disc pl-5 space-y-1">{children}</ul>,
   ol: ({ start, children }) => (
     <ol start={start} className="list-decimal pl-5 space-y-1">
@@ -75,50 +79,59 @@ export interface CampaignWelcomeBoxProps {
   imageSrc?: string;
 }
 
+/** The webapp's primary colour (its `--primary`), which the box's border uses. */
+const WEBAPP_PRIMARY = "342 77% 41%";
+
 export function CampaignWelcomeBox({ content, imageSrc }: CampaignWelcomeBoxProps) {
   const imageAlt = content.imageAlt?.trim();
   const showImage = Boolean(content.imageId && imageSrc && imageAlt);
   const whole = content.imageFit === "contain";
   return (
-    // Phones: the image is a banner across the top. Wider: a column on the right as tall as the text.
-    <section
-      lang={content.lang}
-      className="border border-primary text-secondary-foreground rounded-md overflow-hidden flex flex-col md:flex-row-reverse mb-6 max-w-[600px] w-full mx-auto"
-    >
-      {showImage && (
-        <div
-          className={cn(
-            "relative shrink-0 h-[170px] md:h-auto md:min-h-[150px] md:w-[210px]",
-            whole && "bg-primary/5",
-          )}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- the box only gets the image ID, and next/image needs its size */}
-          <img
-            src={imageSrc}
-            alt={imageAlt}
+    // The webapp switches layout at its md breakpoint (the window's width); this preview switches
+    // at its container's, so the editor can show it at phone and desktop width.
+    // Two items inside the padding: the message and the image. Narrow: the image first, centred,
+    // then the message. From 600 px: the message on the left, centred vertically, the image right.
+    <div className="@container mb-6" style={{ "--primary": WEBAPP_PRIMARY } as CSSProperties}>
+      <section
+        lang={content.lang}
+        className="border border-primary bg-white text-secondary-foreground rounded-md p-4 flex flex-col gap-4 @[600px]:flex-row-reverse @[600px]:items-center max-w-[600px] w-full mx-auto"
+      >
+        {showImage && (
+          <div
             className={cn(
-              "absolute inset-0 size-full",
-              whole ? "object-contain p-4" : "object-cover",
+              "relative shrink-0",
+              whole
+                ? "mx-auto w-[162px] h-[100px] @[600px]:w-[220px] @[600px]:h-[136px]"
+                : // A photo fills its frame: the inner width on phones, at most 400 px and centred
+                  // (so a wider narrow layout doesn't crop it to a strip), a column as tall as the text.
+                  "mx-auto w-full max-w-[400px] h-[148px] @[600px]:mx-0 @[600px]:w-[220px] @[600px]:max-w-none @[600px]:h-auto @[600px]:min-h-[120px] @[600px]:self-stretch",
             )}
-          />
-        </div>
-      )}
-      <div className="grow min-w-0 break-words p-4 md:self-center">
-        <h2 className="font-bold text-lg">{content.headline}</h2>
-        {content.bodyMarkdown.trim() && (
-          <div className="mt-2 text-sm flex flex-col gap-2">
-            <Markdown
-              skipHtml
-              allowedElements={WELCOME_BOX_ALLOWED_ELEMENTS}
-              unwrapDisallowed
-              urlTransform={(url) => safeWelcomeBoxUrl(url) ?? ""}
-              components={components}
-            >
-              {content.bodyMarkdown}
-            </Markdown>
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- the box only gets the image ID, and next/image needs its size */}
+            <img
+              src={imageSrc}
+              alt={imageAlt}
+              className={cn(
+                "absolute inset-0 size-full rounded-[4px]",
+                whole ? "object-contain" : "object-cover",
+              )}
+            />
           </div>
         )}
-      </div>
-    </section>
+        <div className="grow min-w-0 break-words text-sm flex flex-col gap-2">
+          {/* A headline stored before CAMP-16, shown as the message's heading. */}
+          {content.headline && <h2 className={heading}>{content.headline}</h2>}
+          <Markdown
+            skipHtml
+            allowedElements={WELCOME_BOX_ALLOWED_ELEMENTS}
+            unwrapDisallowed
+            urlTransform={(url) => safeWelcomeBoxUrl(url) ?? ""}
+            components={components}
+          >
+            {content.bodyMarkdown}
+          </Markdown>
+        </div>
+      </section>
+    </div>
   );
 }

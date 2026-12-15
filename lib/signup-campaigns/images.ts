@@ -3,21 +3,30 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { Binary, type Db } from "mongodb";
 import sharp, { type OutputInfo } from "sharp";
-import type { CampaignImageType, ChangedBy } from "./schemas";
+import {
+  CAMPAIGN_IMAGE_MAX_UPLOAD_BYTES,
+  CAMPAIGN_IMAGE_MIN_DIMENSION,
+  type CampaignImageType,
+  type ChangedBy,
+} from "./schemas";
 import { campaignImagesCollection } from "./queries";
 
 export const CAMPAIGN_IMAGE_LIMITS = {
-  /** Largest upload accepted before re-encoding. */
-  maxUploadBytes: 5 * 1024 * 1024,
+  maxUploadBytes: CAMPAIGN_IMAGE_MAX_UPLOAD_BYTES,
   /** Largest image stored after resizing and re-encoding. */
   maxStoredBytes: 300 * 1024,
   /** Longest side after resizing. */
   maxDimension: 1200,
+  minDimension: CAMPAIGN_IMAGE_MIN_DIMENSION,
   /** Refuse to decode anything bigger (decompression bombs). */
   maxInputPixels: 40_000_000,
 } as const;
 
-export type CampaignImageErrorCode = "unsupported-type" | "too-large" | "invalid-image";
+export type CampaignImageErrorCode =
+  | "unsupported-type"
+  | "too-large"
+  | "too-small"
+  | "invalid-image";
 
 export class CampaignImageError extends Error {
   constructor(
@@ -48,7 +57,8 @@ export interface ProcessedCampaignImage {
 
 /**
  * Checks an upload and re-encodes it in its own format: rotated upright, at most 1200 px on the
- * longest side, metadata stripped, first frame only. The ID is the sha256 of the result.
+ * longest side, metadata stripped, first frame only. The ID is the sha256 of the result. Images
+ * under 300 px on their longest side are refused.
  */
 export async function processCampaignImage(upload: Uint8Array): Promise<ProcessedCampaignImage> {
   if (upload.byteLength > CAMPAIGN_IMAGE_LIMITS.maxUploadBytes) {
@@ -78,6 +88,13 @@ export async function processCampaignImage(upload: Uint8Array): Promise<Processe
     throw new CampaignImageError("invalid-image", "The image could not be read");
   }
 
+  // Resizing never enlarges, so the result's longest side is the upload's, up to 1200 px.
+  if (Math.max(output.info.width, output.info.height) < CAMPAIGN_IMAGE_LIMITS.minDimension) {
+    throw new CampaignImageError(
+      "too-small",
+      `The image is ${output.info.width} × ${output.info.height} px; use one at least ${CAMPAIGN_IMAGE_LIMITS.minDimension} px wide or tall`,
+    );
+  }
   if (output.data.byteLength > CAMPAIGN_IMAGE_LIMITS.maxStoredBytes) {
     throw new CampaignImageError(
       "too-large",
