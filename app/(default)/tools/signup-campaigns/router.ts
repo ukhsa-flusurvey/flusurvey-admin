@@ -6,10 +6,13 @@ import { z } from "zod";
 import {
   archiveCampaign,
   createCampaign,
+  exportCampaigns,
   getCampaign,
+  importCampaigns,
   listCampaignRevisions,
   listCampaigns,
   missingCampaignImages,
+  previewImport,
   restoreCampaign,
   updateCampaign,
 } from "@/lib/signup-campaigns/admin-queries";
@@ -27,6 +30,7 @@ import {
 } from "@/lib/signup-campaigns/indexes";
 import {
   campaignContentSchema,
+  campaignExportSchema,
   campaignKeySchema,
   newCampaignSchema,
   type Campaign,
@@ -253,4 +257,36 @@ export const signupCampaignsRouter = router({
     const campaign = await restoreCampaign(ctx.db, input.key, input.expectedRevision, ctx.by);
     return campaign;
   }),
+
+  /**
+   * The chosen campaigns as one file, with their images. A mutation although it only reads, so
+   * the keys go in the request body and the images don't stay in the query cache.
+   */
+  export: campaignsProcedure
+    .input(z.object({ keys: z.array(campaignKeySchema).min(1) }))
+    .mutation(async ({ ctx, input }) => exportCampaigns(ctx.db, input.keys)),
+
+  /** The dry run of an import: what it would do per campaign. Writes nothing. */
+  previewImport: campaignsProcedure
+    .input(z.object({ file: campaignExportSchema }))
+    .mutation(async ({ ctx, input }) => previewImport(ctx.db, input.file)),
+
+  /** Imports the selected campaigns, on top of the revisions the preview showed. */
+  import: writeProcedure
+    .input(
+      z.object({
+        file: campaignExportSchema,
+        selected: z
+          .array(
+            z.object({
+              key: campaignKeySchema,
+              expectedRevision: z.number().int().min(1).nullable(),
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      importCampaigns(ctx.db, input.file, input.selected, ctx.by),
+    ),
 });
