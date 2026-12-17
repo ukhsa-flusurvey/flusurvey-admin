@@ -7,9 +7,10 @@ The webapp doesn't share this code. It gets its own small read side (CAMP-11): a
 - `schemas.ts`: zod schemas and types for campaigns, revisions, images and the export file.
 - `model.ts`: campaign state (draft, scheduled, active, expired, archived).
 - `queries.ts` (server only): collection names, `getCampaignImage`, and `getLiveCampaigns`, the query the webapp runs for live campaigns, kept here for the integration tests.
-- `campaign-changes.ts`: the rules for changing a campaign, without a database: the next revision for create, update, archive and restore, the revision check, and the revision record.
-- `admin-queries.ts` (server only): the writes for those changes, each with its revision; listing campaigns and revisions.
-- `images.ts` (server only): checks an upload (PNG, JPEG or WebP by its first bytes, at most 5 MB), re-encodes it with `sharp` (upright, at most 1200 px, no metadata) and refuses images under 300 px on their longest side and results over 300 KB. The image ID is the sha256 of the stored bytes.
+- `campaign-changes.ts`: the rules for changing a campaign, without a database: the next revision for create, update, archive, restore and import, the revision check, and the revision record.
+- `admin-queries.ts` (server only): the writes for those changes, each with its revision; listing campaigns and revisions; exporting, previewing and importing.
+- `images.ts` (server only): checks an upload (PNG, JPEG or WebP by its first bytes, at most 5 MB), re-encodes it with `sharp` (upright, at most 1200 px, no metadata) and refuses images under 300 px on their longest side and results over 300 KB. The image ID is the sha256 of the stored bytes. `checkStoredCampaignImage` checks an image from an export file instead: it keeps its bytes, so its ID is the same in every environment.
+- `transfer.ts`: export and import without a database: a campaign as the file has it, reading a file, what an import would change (`campaignDifferences`, also for showing revisions), and a line diff.
 - `indexes.ts` (server only): `ensureSignupCampaignIndexes(db)` and `missingSignupCampaignIndexes(db)`. The unique indexes keep keys unique and revisions in order, so the module refuses writes until they exist, and an admin creates them from the module's "Database setup" box.
 - `db.ts` (server only): `getCampaignsDb()`, the connection from `CAMPAIGNS_MONGO_URI` and `CAMPAIGNS_DB_NAME`, one client per server process.
 - `trpc-helpers.ts`: which tRPC error answers which campaign error, and who makes a change (the management user ID from the token's `sub`, with the session's email).
@@ -21,7 +22,7 @@ The server-only functions take a MongoDB `Db`, so the caller passes its connecti
 
 ## The module
 
-The "Signup campaigns" admin module (`extensions/registry.ts`, ID `signup-campaigns`) is for users with the app role `flusurvey-admin` / `signup-campaign-editor`, and admins. Its pages are in `app/(default)/tools/signup-campaigns/`, its tRPC router (`trpc.ext['signup-campaigns']`) in `router.ts` there: `status` (database state and the webapp URL for signup links), `list`, `get`, `revisions` (with the fields each changed), `create` (a draft with name, key and notes), `update` (name, notes, dates and welcome boxes, refusing images that aren't stored), `uploadImage` (checks, re-encodes and stores an image, returning its ID), `setStatus` (activate, or back to draft), `archive`, `restore`, and `createIndexes` for admins only. Every procedure checks the role; every change writes a revision. A new campaign has no welcome box; editors add one on the campaign's page, with a CodeMirror Markdown editor, formatting help and a preview at phone and desktop width.
+The "Signup campaigns" admin module (`extensions/registry.ts`, ID `signup-campaigns`) is for users with the app role `flusurvey-admin` / `signup-campaign-editor`, and admins. Its pages are in `app/(default)/tools/signup-campaigns/`, its tRPC router (`trpc.ext['signup-campaigns']`) in `router.ts` there: `status` (database state and the webapp URL for signup links), `list`, `get`, `revisions` (with the fields each changed), `create` (a draft with name, key and notes), `update` (name, notes, dates and welcome boxes, refusing images that aren't stored), `uploadImage` (checks, re-encodes and stores an image, returning its ID), `setStatus` (activate, or back to draft), `archive`, `restore`, `export`, `previewImport` and `import` (see [Export and import](#export-and-import)), and `createIndexes` for admins only. Every procedure checks the role; every change writes a revision. A new campaign has no welcome box; editors add one on the campaign's page, with a CodeMirror Markdown editor, formatting help and a preview at phone and desktop width.
 
 The preview loads images from `app/api/signup-campaigns/images/[id]/route.ts`, for users of the module, cached as immutable. An uploaded image the campaign is never saved with stays stored, unused.
 
@@ -52,6 +53,14 @@ Without the first two, the module shows that it isn't configured and the rest of
 A campaign is **live** when `status` is `active`, `archivedAt` is not set and now is inside its validity. Only live campaigns set the flag at signup and show their box (`getLiveCampaigns` and `getCampaignState`).
 
 A save names the revision the editor loaded; if the campaign has moved on, it fails with `CampaignError` code `conflict` and nothing is written. The campaign is replaced first and the revision appended after, without a transaction (the local stack's MongoDB has no replica set, and transactions have been unreliable on the Azure Cosmos DB deployments before): if the process dies in between, the campaign is right and that one revision snapshot is missing. Restoring an archived campaign brings it back as a draft, so it goes live only when someone activates it again.
+
+## Export and import
+
+Campaigns are data, so a deploy doesn't move them between environments. "Export campaigns" on the list downloads the chosen ones as one JSON file, and "Import campaigns" in another environment reads it. The format is `campaignExportSchema`: `format`, `version` (1), `exportedAt`, `campaigns` (key, label, notes, status, `archived`, dates as ISO times in UTC, content) and `images` (ID, type, bytes as base64). Revisions and who changed what stay behind.
+
+An import first shows a dry run per key (new, changed with each difference, unchanged), and the editor can leave campaigns out. It then writes one `import` revision per campaign on top of the stored ones: a new campaign starts at revision 1, a changed one gets the file's state as its next revision, and an unchanged one gets none. The file's state counts in full, so an import can activate, archive or bring back a campaign. A campaign that someone changed after the dry run is left alone, and the dialog shows the new comparison. Campaigns are written one by one, without a transaction: after a failure, importing the file again does the rest.
+
+A file is at most 9 MB, because Next.js passes at most 10 MB of a request body through `proxy.ts`; that is room for more than 20 images of the largest size.
 
 ## Tests
 

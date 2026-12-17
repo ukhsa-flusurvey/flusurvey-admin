@@ -1,12 +1,27 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRightIcon, FunnelIcon, MegaphoneIcon, PlusIcon, SearchIcon } from "lucide-react";
+import {
+  ArrowLeftRightIcon,
+  ChevronRightIcon,
+  DownloadIcon,
+  FunnelIcon,
+  MegaphoneIcon,
+  PlusIcon,
+  SearchIcon,
+  UploadIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -22,6 +37,8 @@ import { getCampaignState, type CampaignState } from "@/lib/signup-campaigns/mod
 import { cn } from "@/lib/utils";
 import { useTRPC } from "@/lib/trpc/client";
 import CopyLinkButton from "./copy-link-button";
+import ExportDialog from "./export-dialog";
+import ImportDialog from "./import-dialog";
 import NewCampaignDialog from "./new-campaign-dialog";
 import RelativeTime from "./relative-time";
 import StateBadge from "./state-badge";
@@ -122,6 +139,7 @@ export default function CampaignList() {
   const [filter, setFilter] = useState<CampaignState[]>([]);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
+  const [transfer, setTransfer] = useState<"export" | "import">();
 
   // States at the time now, updated every minute, so campaigns move between tabs when they start or end.
   const now = useNow();
@@ -158,9 +176,26 @@ export default function CampaignList() {
             live get its flag.
           </p>
         </div>
-        <Button onClick={() => setCreating(true)} disabled={!ready}>
-          <PlusIcon className="size-4 me-1.5" /> New campaign
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" disabled={!ready}>
+                <ArrowLeftRightIcon className="size-4 me-1.5" /> Export / import
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem disabled={!campaigns.length} onSelect={() => setTransfer("export")}>
+                <DownloadIcon className="size-4 me-2" /> Export campaigns
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setTransfer("import")}>
+                <UploadIcon className="size-4 me-2" /> Import campaigns
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button onClick={() => setCreating(true)} disabled={!ready}>
+            <PlusIcon className="size-4 me-1.5" /> New campaign
+          </Button>
+        </div>
       </header>
 
       {campaigns.length > 0 && (
@@ -314,6 +349,14 @@ export default function CampaignList() {
       </div>
 
       <NewCampaignDialog open={creating} onOpenChange={setCreating} webappUrl={webappUrl} />
+      {transfer === "export" && (
+        <ExportDialog
+          campaigns={campaigns}
+          preselected={shown.map((c) => c.key)}
+          onClose={() => setTransfer(undefined)}
+        />
+      )}
+      {transfer === "import" && <ImportDialog onClose={() => setTransfer(undefined)} />}
     </section>
   );
 }
