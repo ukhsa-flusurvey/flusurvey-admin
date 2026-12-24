@@ -6,6 +6,7 @@ import sharp, { type OutputInfo } from "sharp";
 import {
   CAMPAIGN_IMAGE_MAX_UPLOAD_BYTES,
   CAMPAIGN_IMAGE_MIN_DIMENSION,
+  type CampaignExport,
   type CampaignImageType,
   type ChangedBy,
 } from "./schemas";
@@ -108,6 +109,50 @@ export async function processCampaignImage(upload: Uint8Array): Promise<Processe
     height: output.info.height,
     data: output.data,
   };
+}
+
+/**
+ * Checks an image from an export file, which another environment has already processed. It keeps
+ * its bytes, so its ID stays the same everywhere: the ID must be their sha256, and the type, size
+ * and dimensions within what `processCampaignImage` produces.
+ */
+export async function checkStoredCampaignImage(
+  image: CampaignExport["images"][number],
+): Promise<ProcessedCampaignImage> {
+  const data = Buffer.from(image.dataBase64, "base64");
+  const name = `The image ${image.id.slice(0, 8)}… in the file`;
+  if (createHash("sha256").update(data).digest("hex") !== image.id) {
+    throw new CampaignImageError("invalid-image", `${name} doesn't match its ID`);
+  }
+  if (detectCampaignImageType(data) !== image.mimeType) {
+    throw new CampaignImageError("unsupported-type", `${name} isn't ${image.mimeType}`);
+  }
+  if (data.byteLength > CAMPAIGN_IMAGE_LIMITS.maxStoredBytes) {
+    throw new CampaignImageError("too-large", `${name} is larger than 300 KB`);
+  }
+  let info: OutputInfo;
+  try {
+    // Decodes all of it, so a damaged image is refused too.
+    ({ info } = await sharp(data, {
+      limitInputPixels: CAMPAIGN_IMAGE_LIMITS.maxInputPixels,
+      failOn: "error",
+    })
+      .raw()
+      .toBuffer({ resolveWithObject: true }));
+  } catch {
+    throw new CampaignImageError("invalid-image", `${name} could not be read`);
+  }
+  const longest = Math.max(info.width, info.height);
+  if (
+    longest < CAMPAIGN_IMAGE_LIMITS.minDimension ||
+    longest > CAMPAIGN_IMAGE_LIMITS.maxDimension
+  ) {
+    throw new CampaignImageError(
+      "invalid-image",
+      `${name} is ${info.width} × ${info.height} px; its longest side must be ${CAMPAIGN_IMAGE_LIMITS.minDimension} to ${CAMPAIGN_IMAGE_LIMITS.maxDimension} px`,
+    );
+  }
+  return { id: image.id, mimeType: image.mimeType, width: info.width, height: info.height, data };
 }
 
 /** Stores a processed image once; saving the same bytes again keeps the first upload's record. */

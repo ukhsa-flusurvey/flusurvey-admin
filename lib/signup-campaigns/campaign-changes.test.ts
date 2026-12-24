@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   archivedCampaign,
   CampaignError,
+  importedCampaign,
   newCampaign,
   restoredCampaign,
   revisionOf,
@@ -207,5 +208,64 @@ describe("withoutUndefined", () => {
       h: null,
     });
     expect(withoutUndefined({ g: t0 }).g).toBeInstanceOf(Date);
+  });
+});
+
+describe("importedCampaign", () => {
+  const incoming = {
+    key: "abc",
+    label: "ABC",
+    internalNotes: "From staging",
+    status: "active" as const,
+    archived: false,
+    validUntil: "2027-01-01T00:00:00.000Z",
+    content: welcome,
+  };
+
+  it("makes revision 1 of a new campaign", () => {
+    expect(importedCampaign(null, incoming, alice, t0)).toEqual({
+      key: "abc",
+      label: "ABC",
+      internalNotes: "From staging",
+      status: "active",
+      validUntil: new Date("2027-01-01T00:00:00Z"),
+      content: welcome,
+      revision: 1,
+      createdAt: t0,
+      createdBy: alice,
+      updatedAt: t0,
+      updatedBy: alice,
+    });
+    expect(importedCampaign(null, { ...incoming, archived: true }, alice, t0)).toMatchObject({
+      archivedAt: t0,
+      archivedBy: alice,
+      revision: 1,
+    });
+  });
+
+  it("replaces the fields on top of the current revision, keeping who created it", () => {
+    const current = newCampaign(
+      { key: "abc", label: "Old", status: "draft", validFrom: t0 },
+      alice,
+      t0,
+    );
+    const next = importedCampaign(current, incoming, bob, t1);
+    expect(next).toMatchObject({ label: "ABC", status: "active", revision: 2, createdBy: alice });
+    expect(next.updatedBy).toEqual(bob);
+    expect(next).not.toHaveProperty("validFrom");
+  });
+
+  it("archives, brings back and keeps the archive record as the file says", () => {
+    const current = newCampaign({ key: "abc", label: "Old", status: "active" }, alice, t0);
+    const archived = importedCampaign(current, { ...incoming, archived: true }, alice, t1);
+    expect(archived).toMatchObject({ archivedAt: t1, archivedBy: alice });
+    expect(importedCampaign(archived, { ...incoming, archived: true }, bob, t2)).toMatchObject({
+      archivedAt: t1,
+      archivedBy: alice,
+    });
+    const back = importedCampaign(archived, incoming, bob, t2);
+    expect(back.status).toBe("active");
+    expect(back).not.toHaveProperty("archivedAt");
+    expect(back).not.toHaveProperty("archivedBy");
   });
 });
