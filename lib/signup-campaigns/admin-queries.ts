@@ -31,20 +31,22 @@ import {
 
 const withoutId = { projection: { _id: 0 } } as const;
 
+/** Most recently changed first. Sorted in JS because Cosmos DB rejects unindexed sorts. */
 export async function listCampaigns(db: Db): Promise<Campaign[]> {
-  return campaignsCollection(db).find({}, withoutId).sort({ updatedAt: -1 }).toArray();
+  const campaigns = await campaignsCollection(db).find({}, withoutId).toArray();
+  return campaigns.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 }
 
 export async function getCampaign(db: Db, key: string): Promise<Campaign | null> {
   return campaignsCollection(db).findOne({ key }, withoutId);
 }
 
-/** Newest first. */
+/** Newest first. Sorted in JS so Cosmos DB doesn't need a separate index on `revision`. */
 export async function listCampaignRevisions(db: Db, key: string): Promise<CampaignRevision[]> {
-  return campaignRevisionsCollection(db)
+  const revisions = await campaignRevisionsCollection(db)
     .find({ campaignKey: key }, withoutId)
-    .sort({ revision: -1 })
     .toArray();
+  return revisions.sort((a, b) => b.revision - a.revision);
 }
 
 /** The image IDs among `ids` that aren't in `campaign_images`. */
