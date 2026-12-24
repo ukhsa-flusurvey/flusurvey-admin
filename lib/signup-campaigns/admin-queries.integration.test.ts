@@ -111,6 +111,17 @@ describe("createCampaign", () => {
   });
 });
 
+describe("listCampaigns", () => {
+  it("returns campaigns most recently updated first", async () => {
+    await createCampaign(db(), { key: "oldest", label: "Oldest", status: "draft" }, alice, t0);
+    await createCampaign(db(), { key: "middle", label: "Middle", status: "draft" }, alice, t1);
+    await updateCampaign(db(), "oldest", 1, { label: "Oldest edited", status: "draft" }, bob, t2);
+
+    const campaigns = await listCampaigns(db());
+    expect(campaigns.map((c) => c.key)).toEqual(["oldest", "middle"]);
+  });
+});
+
 describe("updateCampaign", () => {
   it("writes a new revision with who and when", async () => {
     await createCampaign(
