@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileJsonIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import LoadingButton from "@/components/loading-button";
@@ -36,7 +37,7 @@ const MAX_MB = CAMPAIGN_EXPORT_MAX_BYTES / 1024 / 1024;
 
 const results: Record<CampaignImportPreview["result"], { label: string; className: string }> = {
   new: { label: "New", className: "text-emerald-700" },
-  changed: { label: "Changes", className: "text-sky-700" },
+  changed: { label: "Changed", className: "text-sky-700" },
   unchanged: { label: "Unchanged", className: "text-muted-foreground" },
 };
 
@@ -50,6 +51,18 @@ const stateAfterImport = (c: ExportedCampaign, now: Date) => {
   );
 };
 
+/** "Winter fair (live), Posters and 2 more": live campaigns first. */
+function importedNames(campaigns: ExportedCampaign[], now: Date) {
+  const named = campaigns
+    .map((c) => ({ label: c.label, live: stateAfterImport(c, now) === "active" }))
+    .sort((a, b) => Number(b.live) - Number(a.live))
+    .map((c) => (c.live ? `${c.label} (live)` : c.label));
+  const shown = named.length > 4 ? named.slice(0, 3) : named;
+  const rest = named.length - shown.length;
+  if (rest) return `${shown.join(", ")} and ${rest} more`;
+  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown[0];
+}
+
 interface ImportFile {
   name: string;
   content: CampaignExport;
@@ -62,6 +75,7 @@ interface ImportFile {
 export default function ImportDialog(props: { onClose: () => void }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const now = useNow();
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -75,9 +89,22 @@ export default function ImportDialog(props: { onClose: () => void }) {
       // Also after an error, which may come after some campaigns were already written.
       onSettled: () => queryClient.invalidateQueries(trpc.ext["signup-campaigns"].pathFilter()),
       onSuccess: (done, variables) => {
-        const imported = done.filter((r) => r.result === "imported").length;
+        const importedKeys = new Set(done.filter((r) => r.result === "imported").map((r) => r.key));
+        const imported = variables.file.campaigns.filter((c) => importedKeys.has(c.key));
         const conflicts = done.filter((r) => r.result === "conflict").map((r) => r.key);
-        if (imported) toast.success(`Imported ${countCampaigns(imported)}`);
+        if (imported.length) {
+          const [only] = imported;
+          toast.success(`Imported ${countCampaigns(imported.length)}`, {
+            description: importedNames(imported, new Date()),
+            duration: 8_000,
+            ...(imported.length === 1 && {
+              action: {
+                label: "Open",
+                onClick: () => router.push(`/tools/signup-campaigns/${only.key}`),
+              },
+            }),
+          });
+        }
         if (!conflicts.length) {
           props.onClose();
           return;
@@ -154,8 +181,13 @@ export default function ImportDialog(props: { onClose: () => void }) {
           </DialogDescription>
         </DialogHeader>
 
-        {/* The same height before and after picking a file, so the dialog doesn't jump. */}
-        <div className="flex h-[min(26rem,55vh)] min-w-0 flex-col overflow-hidden rounded-md border">
+        {/* As tall as the campaigns need, up to most of the screen; the drop zone has a fixed height. */}
+        <div
+          className={cn(
+            "flex min-w-0 flex-col overflow-hidden rounded-md border",
+            rows.length ? "max-h-[min(40rem,65vh)]" : "h-56",
+          )}
+        >
           {rows.length ? (
             <>
               <div className="border-b bg-slate-50 px-4 py-2.5 text-sm">
@@ -167,16 +199,18 @@ export default function ImportDialog(props: { onClose: () => void }) {
                     `. ${countCampaigns(goLive.length)} will be live after the import`}
                 </p>
               </div>
-              <ul className={cn("grow divide-y overflow-y-auto", busy && "opacity-60")}>
+              <ul className={cn("min-h-0 grow divide-y overflow-y-auto", busy && "opacity-60")}>
                 {rows.map((r) => {
                   const campaign = inFile.get(r.key)!;
                   const unchanged = r.result === "unchanged";
                   return (
-                    <li key={r.key} className="space-y-3 px-4 py-3">
+                    <li key={r.key}>
+                      {/* Stays at the top while its differences scroll past, so they keep their name. */}
                       <label
                         className={cn(
-                          "flex items-center gap-3",
-                          unchanged ? "opacity-70" : "cursor-pointer",
+                          "sticky top-0 z-10 flex items-center gap-3 bg-white px-4 py-3",
+                          r.differences.length > 0 && "border-b border-slate-100",
+                          unchanged ? "cursor-default" : "cursor-pointer",
                         )}
                       >
                         <Checkbox
@@ -189,7 +223,7 @@ export default function ImportDialog(props: { onClose: () => void }) {
                             setSkipped(next);
                           }}
                         />
-                        <span className="min-w-0 grow">
+                        <span className={cn("min-w-0 grow", unchanged && "opacity-70")}>
                           <span className="block truncate text-sm font-medium">
                             {campaign.label}
                           </span>
@@ -205,7 +239,7 @@ export default function ImportDialog(props: { onClose: () => void }) {
                         </span>
                       </label>
                       {r.differences.length > 0 && (
-                        <div className="ms-7">
+                        <div className="ms-11 me-4 py-3">
                           <CampaignDifferences differences={r.differences} imageSrc={imageSrc} />
                         </div>
                       )}
