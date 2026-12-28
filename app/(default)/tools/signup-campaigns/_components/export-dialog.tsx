@@ -16,16 +16,8 @@ import {
 } from "@/components/ui/dialog";
 import type { CampaignState } from "@/lib/signup-campaigns/model";
 import { useTRPC } from "@/lib/trpc/client";
+import { download } from "./download";
 import StateBadge from "./state-badge";
-
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 export const countCampaigns = (n: number) => `${n} ${n === 1 ? "campaign" : "campaigns"}`;
 

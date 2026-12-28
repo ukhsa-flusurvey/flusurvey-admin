@@ -18,7 +18,12 @@ import {
 } from "@/lib/signup-campaigns/admin-queries";
 import { CampaignError } from "@/lib/signup-campaigns/campaign-changes";
 import { changedFields } from "@/lib/signup-campaigns/display";
-import { getCampaignsDb, isCampaignsDbConfigured } from "@/lib/signup-campaigns/db";
+import {
+  getCampaignsDb,
+  getParticipantUsersDb,
+  isCampaignsDbConfigured,
+  participantUsersDbName,
+} from "@/lib/signup-campaigns/db";
 import {
   CAMPAIGN_IMAGE_LIMITS,
   checkStoredCampaignImage,
@@ -38,6 +43,12 @@ import {
   type Campaign,
   type ChangedBy,
 } from "@/lib/signup-campaigns/schemas";
+import {
+  cachedCounts,
+  countSignupsByCampaign,
+  NotAUsersDbError,
+  SIGNUP_COUNTS_CACHE_MS,
+} from "@/lib/signup-campaigns/signup-counts";
 import { IMPORT_BATCH } from "@/lib/signup-campaigns/transfer";
 import { changedByFromToken, toCampaignTRPCError } from "@/lib/signup-campaigns/trpc-helpers";
 import { adminProcedure, moduleProcedure, router } from "@/lib/trpc/init";
@@ -78,6 +89,12 @@ const changeInput = z.object({ key: campaignKeySchema, expectedRevision: z.numbe
 
 /** The webapp's base URL, for signup links; flusurvey.net unless the environment says otherwise. */
 const webappUrl = () => process.env.SIGNUP_CAMPAIGNS_WEBAPP_URL || "https://flusurvey.net";
+
+/** Signups per campaign key, counted at most every few minutes for the whole server process. */
+const signupCounts = cachedCounts(
+  async () => countSignupsByCampaign(await getParticipantUsersDb()),
+  SIGNUP_COUNTS_CACHE_MS,
+);
 
 /**
  * Changes some editable fields and keeps the others as they are in the revision the editor
@@ -144,6 +161,31 @@ export const signupCampaignsRouter = router({
     const db = await getCampaignsDb();
     await ensureSignupCampaignIndexes(db);
     return { missingIndexes: await missingSignupCampaignIndexes(db) };
+  }),
+
+  /**
+   * Signups per campaign key (counts only), a few minutes old at most; unavailable without a
+   * participant users database or when it can't be read, so the rest of the module still works.
+   */
+  signupCounts: withCampaignErrors(moduleProcedure(SIGNUP_CAMPAIGNS_MODULE_ID)).query(async () => {
+    if (!participantUsersDbName()) {
+      return {
+        state: "unavailable" as const,
+        reason: "Set INSTANCE_ID or PARTICIPANT_USERS_DB_NAME to count signups",
+      };
+    }
+    try {
+      return { state: "ok" as const, ...(await signupCounts()) };
+    } catch (err) {
+      console.error("Signup campaigns: can't count signups:", err);
+      return {
+        state: "unavailable" as const,
+        reason:
+          err instanceof NotAUsersDbError
+            ? `${err.message}; check PARTICIPANT_USERS_DB_NAME`
+            : "Couldn't read the participant database",
+      };
+    }
   }),
 
   /** All campaigns, archived ones included, most recently changed first. */

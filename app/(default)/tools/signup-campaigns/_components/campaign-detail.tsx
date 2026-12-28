@@ -6,6 +6,7 @@ import {
   ArchiveRestoreIcon,
   ExternalLinkIcon,
   MoreHorizontalIcon,
+  QrCodeIcon,
   CirclePauseIcon,
   PlayIcon,
   SaveIcon,
@@ -52,7 +53,9 @@ import { cn } from "@/lib/utils";
 import CampaignHistory from "./campaign-history";
 import CopyLinkButton, { copyLink } from "./copy-link-button";
 import DetailsForm from "./details-form";
+import QrCodeDialog from "./qr-code-dialog";
 import RelativeTime from "./relative-time";
+import SignupCount, { CountedAt, useSignupCounts } from "./signup-count";
 import StateBadge from "./state-badge";
 import { useCampaignsStatus } from "./use-campaigns-status";
 import { useNow } from "./use-now";
@@ -84,9 +87,14 @@ function Crumbs(props: { current: string }) {
 }
 
 /** One cell of the header's facts row. */
-function Fact(props: { label: string; children: React.ReactNode }) {
+function Fact(props: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 bg-white px-5 py-3 text-sm sm:px-6">
+    <div
+      className={cn(
+        "min-w-0 bg-white px-5 py-3 text-sm sm:px-6",
+        props.wide && "col-span-2 sm:col-span-1",
+      )}
+    >
       <dt className="mb-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {props.label}
       </dt>
@@ -111,7 +119,9 @@ export default function CampaignDetail(props: { campaignKey: string }) {
   const api = trpc.ext["signup-campaigns"];
   const { ready, webappUrl } = useCampaignsStatus();
   const campaign = useQuery(api.get.queryOptions({ key: props.campaignKey }, { enabled: ready }));
+  const signupCounts = useSignupCounts(ready);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   // Status changes and archiving save only themselves: wait until the details are saved or discarded.
   const [editing, setEditing] = useState(false);
   const onDirtyChange = useCallback((dirty: boolean) => setEditing(dirty), []);
@@ -218,6 +228,7 @@ export default function CampaignDetail(props: { campaignKey: string }) {
                       Open signup page
                     </a>
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setShowQr(true)}>QR code…</DropdownMenuItem>
                   {!archived && (
                     <>
                       <DropdownMenuSeparator />
@@ -286,6 +297,15 @@ export default function CampaignDetail(props: { campaignKey: string }) {
               {displayLink(link)}
             </span>
             <CopyLinkButton link={link} labelled />
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 shrink-0 bg-white"
+              onClick={() => setShowQr(true)}
+            >
+              <QrCodeIcon className="size-4 sm:me-1.5" />
+              <span className="sr-only sm:not-sr-only">QR code</span>
+            </Button>
             <Button variant="outline" size="sm" className="h-8 shrink-0 bg-white" asChild>
               <a href={link} target="_blank" rel="noreferrer">
                 <ExternalLinkIcon className="size-4 sm:me-1.5" />
@@ -295,7 +315,11 @@ export default function CampaignDetail(props: { campaignKey: string }) {
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-px border-t bg-slate-200 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-px border-t bg-slate-200 sm:grid-cols-5">
+          <Fact label="Signups" wide>
+            <SignupCount counts={signupCounts.data} campaignKey={c.key} />
+            <CountedAt counts={signupCounts.data} className="block truncate" />
+          </Fact>
           <Fact label="Key">
             <span className="font-mono [overflow-wrap:anywhere]">{c.key}</span>
           </Fact>
@@ -348,6 +372,8 @@ export default function CampaignDetail(props: { campaignKey: string }) {
           aside={historyCard}
         />
       )}
+
+      <QrCodeDialog campaignKey={c.key} link={link} open={showQr} onOpenChange={setShowQr} />
 
       <AlertDialog open={confirmArchive} onOpenChange={setConfirmArchive}>
         <AlertDialogContent>

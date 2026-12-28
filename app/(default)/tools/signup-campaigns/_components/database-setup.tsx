@@ -29,7 +29,7 @@ export default function DatabaseSetup() {
       title: "The campaign database isn't configured",
       body: (
         <>
-          Set <code className="rounded bg-amber-100 px-1">CAMPAIGNS_MONGO_URI</code> and{" "}
+          Set <code className="rounded bg-amber-100 px-1">MONGODB_URI</code> and{" "}
           <code className="rounded bg-amber-100 px-1">CAMPAIGNS_DB_NAME</code> for the admin app,
           then reload this page.
         </>
