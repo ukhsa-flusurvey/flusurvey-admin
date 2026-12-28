@@ -9,6 +9,7 @@ import {
   inBatches,
   parseCampaignExport,
   previewCampaignImport,
+  restoreDifferences,
   toExportedCampaign,
 } from "./transfer";
 
@@ -185,5 +186,14 @@ describe("diffLines", () => {
   it("handles an empty side", () => {
     expect(diffLines("", "new")).toEqual([{ type: "added", text: "new" }]);
     expect(diffLines("old", "")).toEqual([{ type: "removed", text: "old" }]);
+  });
+});
+
+describe("restoreDifferences", () => {
+  it("leaves out the status and archiving, which a restore keeps", () => {
+    const old = { ...campaign, status: "draft" as const, label: "Fair", archivedAt: t0 };
+    expect(restoreDifferences(campaign, old)).toEqual([
+      { field: "Name", kind: "value", before: "Winter fair", after: "Fair" },
+    ]);
   });
 });

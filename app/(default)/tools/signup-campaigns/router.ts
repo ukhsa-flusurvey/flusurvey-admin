@@ -14,10 +14,11 @@ import {
   missingCampaignImages,
   previewImport,
   restoreCampaign,
+  restoreCampaignRevision,
   updateCampaign,
 } from "@/lib/signup-campaigns/admin-queries";
 import { CampaignError } from "@/lib/signup-campaigns/campaign-changes";
-import { changedFields } from "@/lib/signup-campaigns/display";
+import { changedFields, previousRevision } from "@/lib/signup-campaigns/display";
 import {
   getCampaignsDb,
   getParticipantUsersDb,
@@ -203,10 +204,12 @@ export const signupCampaignsRouter = router({
   /** The campaign's revisions, newest first, each with the fields it changed. */
   revisions: campaignsProcedure.input(keyInput).query(async ({ ctx, input }) => {
     const revisions = await listCampaignRevisions(ctx.db, input.key);
-    return revisions.map((r, i) => ({
-      ...r,
-      changed: changedFields(revisions[i + 1]?.snapshot, r.snapshot),
-    }));
+    return revisions.map((r, i) => {
+      const previous = previousRevision(revisions, i);
+      // Unknown when the revision before is missing.
+      const known = previous || r.revision === 1;
+      return { ...r, changed: known ? changedFields(previous?.snapshot, r.snapshot) : undefined };
+    });
   }),
 
   /** A new campaign starts as a draft without dates or welcome box. */
@@ -302,6 +305,14 @@ export const signupCampaignsRouter = router({
     const campaign = await restoreCampaign(ctx.db, input.key, input.expectedRevision, ctx.by);
     return campaign;
   }),
+
+  /** Name, notes, dates and welcome box as they were in `revision`, as a new revision. */
+  restoreRevision: writeProcedure
+    .input(changeInput.extend({ revision: z.number().int().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const { key, expectedRevision, revision } = input;
+      return restoreCampaignRevision(ctx.db, key, expectedRevision, revision, ctx.by);
+    }),
 
   /**
    * The chosen campaigns as one file, with their images. A mutation although it only reads, so

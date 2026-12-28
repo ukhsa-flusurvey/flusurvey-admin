@@ -9,6 +9,7 @@ import {
   signupLink,
   suggestKey,
   zonedToInstant,
+  previousRevision,
 } from "./display";
 import type { Campaign } from "./schemas";
 
@@ -169,5 +170,16 @@ describe("addToUkDate", () => {
     ["2026-11-30", { months: 3 }, "2027-02-28"],
   ])("moves %s by %o to %s", (date, add, expected) => {
     expect(addToUkDate(date, add)).toBe(expected);
+  });
+});
+
+describe("previousRevision", () => {
+  it("skips a gap, where a snapshot is missing", () => {
+    const list = [{ revision: 4 }, { revision: 3 }, { revision: 1 }];
+    expect(list.map((_, i) => previousRevision(list, i)?.revision)).toEqual([
+      3,
+      undefined,
+      undefined,
+    ]);
   });
 });

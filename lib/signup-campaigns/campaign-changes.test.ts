@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   archivedCampaign,
+  campaignWithOldVersion,
   CampaignError,
   importedCampaign,
   newCampaign,
@@ -267,5 +268,37 @@ describe("importedCampaign", () => {
     expect(back.status).toBe("active");
     expect(back).not.toHaveProperty("archivedAt");
     expect(back).not.toHaveProperty("archivedBy");
+  });
+});
+
+describe("campaignWithOldVersion", () => {
+  const first = newCampaign(
+    { key: "abc", label: "A", internalNotes: "n", status: "draft", content: welcome },
+    alice,
+    t0,
+  );
+  const second = updatedCampaign(
+    first,
+    1,
+    { label: "B", status: "active", validUntil: t2 },
+    alice,
+    t1,
+  );
+
+  it("brings back the old fields and clears later dates, but keeps the status", () => {
+    const next = campaignWithOldVersion(second, 2, first, bob, t2);
+    expect(next).toEqual({
+      ...first,
+      status: "active",
+      revision: 3,
+      updatedAt: t2,
+      updatedBy: bob,
+    });
+  });
+
+  it("refuses an old revision and an archived campaign", () => {
+    expectCode(() => campaignWithOldVersion(second, 1, first, bob, t2), "conflict");
+    const archived = archivedCampaign(second, 2, alice, t2);
+    expectCode(() => campaignWithOldVersion(archived, 3, first, bob, t2), "archived");
   });
 });

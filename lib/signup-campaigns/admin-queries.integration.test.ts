@@ -6,6 +6,7 @@ import {
   listCampaignRevisions,
   listCampaigns,
   restoreCampaign,
+  restoreCampaignRevision,
   updateCampaign,
 } from "./admin-queries";
 import { CampaignError } from "./campaign-changes";
@@ -223,6 +224,42 @@ describe("archive and restore", () => {
     await createCampaign(db(), { key: "abc", label: "A", status: "active" }, alice, t0);
     await updateCampaign(db(), "abc", 1, { label: "A2", status: "active" }, alice, t1);
     await expectCode(archiveCampaign(db(), "abc", 1, bob), "conflict");
+  });
+});
+
+describe("restoreCampaignRevision", () => {
+  it("makes the first of four versions current again as a fifth revision", async () => {
+    await createCampaign(
+      db(),
+      { key: "abc", label: "A", status: "active", content: welcome },
+      alice,
+      t0,
+    );
+    await updateCampaign(db(), "abc", 1, { label: "B", status: "active" }, bob, t1);
+    await updateCampaign(db(), "abc", 2, { label: "C", status: "active" }, alice, t1);
+    await updateCampaign(db(), "abc", 3, { label: "D", status: "active" }, bob, t1);
+
+    const restored = await restoreCampaignRevision(db(), "abc", 4, 1, alice, t2);
+    expect(restored).toMatchObject({ label: "A", content: welcome, revision: 5, updatedBy: alice });
+    expect(await getCampaign(db(), "abc")).toEqual(restored);
+
+    const revisions = await listCampaignRevisions(db(), "abc");
+    expect(revisions.map((r) => [r.revision, r.changedBy.id, r.snapshot.label])).toEqual([
+      [5, "u1", "A"],
+      [4, "u2", "D"],
+      [3, "u1", "C"],
+      [2, "u2", "B"],
+      [1, "u1", "A"],
+    ]);
+    expect(revisions[0]).toMatchObject({ changeType: "restore", restoredRevision: 1 });
+    expect(revisions[1]).not.toHaveProperty("restoredRevision");
+  });
+
+  it("refuses a revision that doesn't exist or a campaign that moved on", async () => {
+    await createCampaign(db(), { key: "abc", label: "A", status: "draft" }, alice, t0);
+    await updateCampaign(db(), "abc", 1, { label: "B", status: "draft" }, alice, t1);
+    await expectCode(restoreCampaignRevision(db(), "abc", 2, 9, alice), "not-found");
+    await expectCode(restoreCampaignRevision(db(), "abc", 1, 1, alice), "conflict");
   });
 });
 

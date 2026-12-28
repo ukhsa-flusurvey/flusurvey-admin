@@ -120,6 +120,8 @@ export const campaignRevisionSchema = z.object({
   campaignKey: campaignKeySchema,
   revision: z.number().int().min(1),
   changeType: campaignChangeTypeSchema,
+  /** For a `restore` of an earlier version: its revision. Unset when an archived campaign came back. */
+  restoredRevision: z.number().int().min(1).optional(),
   snapshot: campaignSchema,
   changedBy: changedBySchema,
   changedAt: z.date(),
