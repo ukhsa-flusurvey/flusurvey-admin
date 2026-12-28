@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileJsonIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import LoadingButton from "@/components/loading-button";
 import { Button } from "@/components/ui/button";
@@ -19,9 +19,13 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { getCampaignState } from "@/lib/signup-campaigns/model";
 import type { CampaignExport, ExportedCampaign } from "@/lib/signup-campaigns/schemas";
+import type { CampaignImportResult } from "@/lib/signup-campaigns/admin-queries";
 import {
-  CAMPAIGN_EXPORT_MAX_BYTES,
+  CAMPAIGN_IMPORT_MAX_FILE_BYTES,
+  IMPORT_BATCH,
+  imagesToSend,
   importedFields,
+  inBatches,
   parseCampaignExport,
   type CampaignImportPreview,
 } from "@/lib/signup-campaigns/transfer";
@@ -33,7 +37,7 @@ import { campaignImageSrc } from "./image-upload";
 import StateBadge from "./state-badge";
 import { useNow } from "./use-now";
 
-const MAX_MB = CAMPAIGN_EXPORT_MAX_BYTES / 1024 / 1024;
+const MAX_MB = CAMPAIGN_IMPORT_MAX_FILE_BYTES / 1024 / 1024;
 
 const results: Record<CampaignImportPreview["result"], { label: string; className: string }> = {
   new: { label: "New", className: "text-emerald-700" },
@@ -83,43 +87,137 @@ export default function ImportDialog(props: { onClose: () => void }) {
   const [file, setFile] = useState<ImportFile>();
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string>();
-  const preview = useMutation(trpc.ext["signup-campaigns"].previewImport.mutationOptions());
-  const run = useMutation(
-    trpc.ext["signup-campaigns"].import.mutationOptions({
-      // Also after an error, which may come after some campaigns were already written.
-      onSettled: () => queryClient.invalidateQueries(trpc.ext["signup-campaigns"].pathFilter()),
-      onSuccess: (done, variables) => {
-        const importedKeys = new Set(done.filter((r) => r.result === "imported").map((r) => r.key));
-        const imported = variables.file.campaigns.filter((c) => importedKeys.has(c.key));
-        const conflicts = done.filter((r) => r.result === "conflict").map((r) => r.key);
-        if (imported.length) {
-          const [only] = imported;
-          toast.success(`Imported ${countCampaigns(imported.length)}`, {
-            description: importedNames(imported, new Date()),
-            duration: 8_000,
-            ...(imported.length === 1 && {
+  const [progress, setProgress] = useState<string>();
+  const [stopping, setStopping] = useState(false);
+  const stop = useRef(false);
+  // Work in progress stops sending once the dialog is gone.
+  const closed = useRef(false);
+  useEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
+  // Offline, a request fails at once instead of waiting to be sent later, after Stop or closing.
+  const sendNow = { networkMode: "always" } as const;
+  const checkImage = useMutation(
+    trpc.ext["signup-campaigns"].checkImportImage.mutationOptions(sendNow),
+  );
+  const previewBatch = useMutation(
+    trpc.ext["signup-campaigns"].previewImport.mutationOptions(sendNow),
+  );
+  const importOne = useMutation(
+    trpc.ext["signup-campaigns"].importCampaign.mutationOptions(sendNow),
+  );
+
+  // The file goes to the server in pieces, so its size isn't bound by the request limit.
+  const preview = useMutation({
+    ...sendNow,
+    mutationFn: async (args: { content: CampaignExport; checkImages: boolean }) => {
+      const images = args.checkImages ? [...args.content.images] : [];
+      let checked = 0;
+      const checkNext = async () => {
+        for (let image = images.shift(); image && !closed.current; image = images.shift()) {
+          try {
+            await checkImage.mutateAsync({ image });
+          } catch (err) {
+            images.length = 0;
+            throw err;
+          }
+          setProgress(`Checking images: ${++checked} of ${args.content.images.length}`);
+        }
+      };
+      await Promise.all(Array.from({ length: 4 }, checkNext));
+      setProgress("Comparing with the campaigns here…");
+      const previews: CampaignImportPreview[] = [];
+      for (const campaigns of inBatches(args.content.campaigns, IMPORT_BATCH)) {
+        if (closed.current) break;
+        previews.push(...(await previewBatch.mutateAsync({ campaigns })));
+      }
+      return previews;
+    },
+    onSettled: () => setProgress(undefined),
+  });
+
+  const run = useMutation({
+    ...sendNow,
+    mutationFn: async (args: { content: CampaignExport; selected: CampaignImportPreview[] }) => {
+      const outcomes: Array<{ key: string; result: CampaignImportResult | "failed" }> = [];
+      const failures: string[] = [];
+      // Every request stores its images before it looks at the campaign, also on a conflict.
+      const stored = new Set<string>();
+      for (const [i, { key, currentRevision }] of args.selected.entries()) {
+        if (stop.current || closed.current) break;
+        setProgress(`Importing ${i + 1} of ${args.selected.length}…`);
+        const campaign = args.content.campaigns.find((c) => c.key === key)!;
+        const images = imagesToSend(args.content, campaign, stored);
+        try {
+          const result = await importOne.mutateAsync({
+            campaign,
+            expectedRevision: currentRevision,
+            images,
+          });
+          for (const image of images) stored.add(image.id);
+          outcomes.push({ key, result });
+        } catch (err) {
+          outcomes.push({ key, result: "failed" });
+          failures.push(`${key}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      return { outcomes, failures };
+    },
+    onSettled: () => {
+      setProgress(undefined);
+      // Also after a stop or a failure, which may come after some campaigns were written.
+      void queryClient.invalidateQueries(trpc.ext["signup-campaigns"].pathFilter());
+    },
+    onSuccess: ({ outcomes, failures }, { content, selected }) => {
+      const resultOf = new Map(outcomes.map((o) => [o.key, o.result]));
+      const imported = content.campaigns.filter((c) => resultOf.get(c.key) === "imported");
+      const conflicts = outcomes.filter((o) => o.result === "conflict").map((o) => o.key);
+      const notReached = selected.filter((r) => !resultOf.has(r.key)).map((r) => r.key);
+      const open = [
+        ...conflicts,
+        ...outcomes.filter((o) => o.result === "failed").map((o) => o.key),
+        ...notReached,
+      ];
+      if (imported.length) {
+        const [only] = imported;
+        toast.success(`Imported ${countCampaigns(imported.length)}`, {
+          description: importedNames(imported, new Date()),
+          duration: 8_000,
+          // Only once the dialog closes: while it is open, its overlay is in front of the toast.
+          ...(imported.length === 1 &&
+            !open.length && {
               action: {
                 label: "Open",
                 onClick: () => router.push(`/tools/signup-campaigns/${only.key}`),
               },
             }),
-          });
-        }
-        if (!conflicts.length) {
-          props.onClose();
-          return;
-        }
-        setNotice(
-          `Not imported, because someone changed ${conflicts.length === 1 ? "it" : "them"} meanwhile: ${conflicts.join(", ")}. Check the new comparison and import again.`,
-        );
-        // Only these stay selected: the new comparison may show changes in others nobody chose.
-        setSkipped(
-          new Set(variables.file.campaigns.map((c) => c.key).filter((k) => !conflicts.includes(k))),
-        );
-        preview.mutate({ file: variables.file });
-      },
-    }),
-  );
+        });
+      }
+      if (!open.length) {
+        props.onClose();
+        return;
+      }
+      setNotice(
+        [
+          conflicts.length &&
+            `Not imported, because someone changed ${conflicts.length === 1 ? "it" : "them"} meanwhile: ${conflicts.join(", ")}.`,
+          failures.length &&
+            // The request may have failed after the write, so the comparison tells what happened.
+            `Not confirmed: ${failures.slice(0, 3).join("; ")}${failures.length > 3 ? ` and ${failures.length - 3} more` : ""}.`,
+          notReached.length && `Stopped before ${countCampaigns(notReached.length)}.`,
+          "Check the new comparison and import again.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
+      // Only these stay selected: the new comparison may show changes in others nobody chose.
+      setSkipped(new Set(content.campaigns.map((c) => c.key).filter((k) => !open.includes(k))));
+      preview.mutate({ content, checkImages: false });
+    },
+  });
 
   const busy = preview.isPending || run.isPending;
   const onFile = async (picked: File | undefined) => {
@@ -130,7 +228,7 @@ export default function ImportDialog(props: { onClose: () => void }) {
     setFileError(undefined);
     preview.reset();
     run.reset();
-    if (picked.size > CAMPAIGN_EXPORT_MAX_BYTES) {
+    if (picked.size > CAMPAIGN_IMPORT_MAX_FILE_BYTES) {
       setFileError(`The file is larger than ${MAX_MB} MB`);
       return;
     }
@@ -151,7 +249,7 @@ export default function ImportDialog(props: { onClose: () => void }) {
       return;
     }
     setFile({ name: picked.name, content: parsed.file });
-    preview.mutate({ file: parsed.file });
+    preview.mutate({ content: parsed.file, checkImages: true });
   };
 
   // What needs a look first.
@@ -172,7 +270,7 @@ export default function ImportDialog(props: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && !run.isPending && props.onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Import campaigns</DialogTitle>
           <DialogDescription>
@@ -184,7 +282,7 @@ export default function ImportDialog(props: { onClose: () => void }) {
         {/* As tall as the campaigns need, up to most of the screen; the drop zone has a fixed height. */}
         <div
           className={cn(
-            "flex min-w-0 flex-col overflow-hidden rounded-md border",
+            "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border",
             rows.length ? "max-h-[min(40rem,65vh)]" : "h-56",
           )}
         >
@@ -270,7 +368,7 @@ export default function ImportDialog(props: { onClose: () => void }) {
             >
               {busy ? (
                 <span className="flex items-center gap-2">
-                  <Spinner /> Checking the file…
+                  <Spinner /> {progress ?? "Checking the file…"}
                 </span>
               ) : (
                 <>
@@ -286,14 +384,31 @@ export default function ImportDialog(props: { onClose: () => void }) {
           )}
         </div>
 
-        {notice && !error && (
-          <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        {/* Stays when refreshing the comparison fails, so the import's report isn't lost. */}
+        {notice && (
+          <p
+            role="status"
+            className="max-h-24 shrink-0 overflow-y-auto rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900"
+          >
             {notice}
           </p>
         )}
         {error && (
           <p role="alert" className="text-sm font-medium break-words text-destructive">
             {error}
+            {preview.error && file && (
+              <Button
+                type="button"
+                variant="link"
+                className="ms-1 h-auto p-0 align-baseline"
+                onClick={() =>
+                  // After an import its images were checked already; the selection stays.
+                  preview.mutate({ content: file.content, checkImages: !run.isSuccess })
+                }
+              >
+                Try again
+              </Button>
+            )}
           </p>
         )}
         <DialogFooter className="gap-2">
@@ -308,24 +423,39 @@ export default function ImportDialog(props: { onClose: () => void }) {
               Choose another file
             </Button>
           )}
-          <Button type="button" variant="outline" disabled={run.isPending} onClick={props.onClose}>
-            Cancel
-          </Button>
+          {run.isPending ? (
+            // Stops between two campaigns; the ones already imported stay.
+            <Button
+              type="button"
+              variant="outline"
+              disabled={stopping}
+              onClick={() => {
+                stop.current = true;
+                setStopping(true);
+              }}
+            >
+              {stopping ? "Stopping…" : "Stop"}
+            </Button>
+          ) : (
+            <Button type="button" variant="outline" onClick={props.onClose}>
+              Cancel
+            </Button>
+          )}
           <LoadingButton
             isLoading={run.isPending}
             disabled={!selected.length || busy}
             onClick={() => {
               setNotice(undefined);
-              run.mutate({
-                file: file!.content,
-                selected: selected.map((r) => ({
-                  key: r.key,
-                  expectedRevision: r.currentRevision,
-                })),
-              });
+              stop.current = false;
+              setStopping(false);
+              run.mutate({ content: file!.content, selected });
             }}
           >
-            {selected.length ? `Import ${countCampaigns(selected.length)}` : "Import"}
+            {run.isPending && progress
+              ? progress
+              : selected.length
+                ? `Import ${countCampaigns(selected.length)}`
+                : "Import"}
           </LoadingButton>
         </DialogFooter>
         <input

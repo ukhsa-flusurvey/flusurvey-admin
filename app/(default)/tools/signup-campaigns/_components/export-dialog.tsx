@@ -15,7 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { CampaignState } from "@/lib/signup-campaigns/model";
-import { CAMPAIGN_EXPORT_MAX_BYTES } from "@/lib/signup-campaigns/transfer";
 import { useTRPC } from "@/lib/trpc/client";
 import StateBadge from "./state-badge";
 
@@ -49,11 +48,6 @@ export default function ExportDialog(props: {
     onSuccess: (file) => {
       if (cancelled.current) return;
       const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
-      if (blob.size > CAMPAIGN_EXPORT_MAX_BYTES) {
-        throw new Error(
-          `The file would be larger than the ${CAMPAIGN_EXPORT_MAX_BYTES / 1024 / 1024} MB an import accepts. Export fewer campaigns at a time`,
-        );
-      }
       download(blob, `signup-campaigns-${file.exportedAt.slice(0, 10)}.json`);
       toast.success(`Exported ${countCampaigns(file.campaigns.length)}`);
       props.onClose();

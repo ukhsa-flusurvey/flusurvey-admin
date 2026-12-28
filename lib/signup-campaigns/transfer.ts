@@ -6,16 +6,37 @@ import {
   type CampaignExport,
   type CampaignInput,
   type ExportedCampaign,
+  type ExportedImage,
 } from "./schemas";
 
 // Moving campaigns between environments in one JSON file, without a database: a campaign as the
 // file has it, reading a file, and what an import would change. admin-queries.ts reads and writes.
 
 /**
- * Largest export file an import accepts. Next.js passes at most 10 MB of a request body on through
- * `proxy.ts`, and the request around the file takes a little.
+ * Largest export file the browser reads for an import, about 500 images of the largest size. The
+ * file is sent in pieces, so this isn't the request limit (Next.js passes 10 MB through `proxy.ts`).
  */
-export const CAMPAIGN_EXPORT_MAX_BYTES = 9 * 1024 * 1024;
+export const CAMPAIGN_IMPORT_MAX_FILE_BYTES = 200 * 1024 * 1024;
+
+/** How many campaigns (without images) one preview request carries. */
+export const IMPORT_BATCH = 50;
+
+/** `list` in pieces of at most `size`. */
+export function inBatches<T>(list: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
+    list.slice(i * size, (i + 1) * size),
+  );
+}
+
+/** The images of `campaign` an import request must carry: those the server hasn't `stored` yet. */
+export function imagesToSend(
+  file: CampaignExport,
+  campaign: ExportedCampaign,
+  stored: ReadonlySet<string>,
+): ExportedImage[] {
+  const needed = new Set(campaignImageIds([campaign]).filter((id) => !stored.has(id)));
+  return file.images.filter((img) => needed.has(img.id));
+}
 
 /** A campaign as an export file has it: its current state, without revision or who changed it. */
 export function toExportedCampaign(campaign: Campaign): ExportedCampaign {

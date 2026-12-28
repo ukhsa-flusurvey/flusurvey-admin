@@ -6,7 +6,7 @@ import sharp, { type OutputInfo } from "sharp";
 import {
   CAMPAIGN_IMAGE_MAX_UPLOAD_BYTES,
   CAMPAIGN_IMAGE_MIN_DIMENSION,
-  type CampaignExport,
+  type ExportedImage,
   type CampaignImageType,
   type ChangedBy,
 } from "./schemas";
@@ -117,7 +117,7 @@ export async function processCampaignImage(upload: Uint8Array): Promise<Processe
  * and dimensions within what `processCampaignImage` produces.
  */
 export async function checkStoredCampaignImage(
-  image: CampaignExport["images"][number],
+  image: ExportedImage,
 ): Promise<ProcessedCampaignImage> {
   const data = Buffer.from(image.dataBase64, "base64");
   const name = `The image ${image.id.slice(0, 8)}… in the file`;

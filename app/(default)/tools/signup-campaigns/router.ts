@@ -8,7 +8,7 @@ import {
   createCampaign,
   exportCampaigns,
   getCampaign,
-  importCampaigns,
+  importCampaign,
   listCampaignRevisions,
   listCampaigns,
   missingCampaignImages,
@@ -21,6 +21,7 @@ import { changedFields } from "@/lib/signup-campaigns/display";
 import { getCampaignsDb, isCampaignsDbConfigured } from "@/lib/signup-campaigns/db";
 import {
   CAMPAIGN_IMAGE_LIMITS,
+  checkStoredCampaignImage,
   processCampaignImage,
   saveCampaignImage,
 } from "@/lib/signup-campaigns/images";
@@ -30,12 +31,14 @@ import {
 } from "@/lib/signup-campaigns/indexes";
 import {
   campaignContentSchema,
-  campaignExportSchema,
   campaignKeySchema,
+  exportedCampaignSchema,
+  exportedImageSchema,
   newCampaignSchema,
   type Campaign,
   type ChangedBy,
 } from "@/lib/signup-campaigns/schemas";
+import { IMPORT_BATCH } from "@/lib/signup-campaigns/transfer";
 import { changedByFromToken, toCampaignTRPCError } from "@/lib/signup-campaigns/trpc-helpers";
 import { adminProcedure, moduleProcedure, router } from "@/lib/trpc/init";
 
@@ -266,27 +269,32 @@ export const signupCampaignsRouter = router({
     .input(z.object({ keys: z.array(campaignKeySchema).min(1) }))
     .mutation(async ({ ctx, input }) => exportCampaigns(ctx.db, input.keys)),
 
+  /**
+   * An import file arrives in pieces, so its size isn't bound by the request limit: first each
+   * image is checked and the campaigns previewed in batches, then each campaign is imported with
+   * the images it needs.
+   */
+  checkImportImage: campaignsProcedure
+    .input(z.object({ image: exportedImageSchema }))
+    .mutation(async ({ input }) => {
+      await checkStoredCampaignImage(input.image);
+    }),
+
   /** The dry run of an import: what it would do per campaign. Writes nothing. */
   previewImport: campaignsProcedure
-    .input(z.object({ file: campaignExportSchema }))
-    .mutation(async ({ ctx, input }) => previewImport(ctx.db, input.file)),
+    .input(z.object({ campaigns: z.array(exportedCampaignSchema).min(1).max(IMPORT_BATCH) }))
+    .mutation(async ({ ctx, input }) => previewImport(ctx.db, input.campaigns)),
 
-  /** Imports the selected campaigns, on top of the revisions the preview showed. */
-  import: writeProcedure
+  /** Imports one campaign on top of the revision the preview showed. */
+  importCampaign: writeProcedure
     .input(
       z.object({
-        file: campaignExportSchema,
-        selected: z
-          .array(
-            z.object({
-              key: campaignKeySchema,
-              expectedRevision: z.number().int().min(1).nullable(),
-            }),
-          )
-          .min(1),
+        campaign: exportedCampaignSchema,
+        expectedRevision: z.number().int().min(1).nullable(),
+        images: z.array(exportedImageSchema),
       }),
     )
     .mutation(async ({ ctx, input }) =>
-      importCampaigns(ctx.db, input.file, input.selected, ctx.by),
+      importCampaign(ctx.db, input.campaign, input.expectedRevision, input.images, ctx.by),
     ),
 });

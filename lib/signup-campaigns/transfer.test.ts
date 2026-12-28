@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { newCampaign } from "./campaign-changes";
-import { CAMPAIGN_EXPORT_FORMAT } from "./schemas";
+import { CAMPAIGN_EXPORT_FORMAT, type CampaignExport } from "./schemas";
 import {
   campaignDifferences,
   campaignImageIds,
   diffLines,
+  imagesToSend,
+  inBatches,
   parseCampaignExport,
   previewCampaignImport,
   toExportedCampaign,
@@ -138,6 +140,34 @@ describe("campaignDifferences", () => {
       validUntil: "2027-01-31T18:00:59.000Z",
     });
     expect(ends.after).toBe("31 Jan 2027, 18:00 and 59 s UK time");
+  });
+});
+
+describe("inBatches", () => {
+  it("splits a list into pieces of at most the size", () => {
+    expect(inBatches([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(inBatches([], 2)).toEqual([]);
+  });
+});
+
+describe("imagesToSend", () => {
+  it("sends the campaign's images the server doesn't have yet", () => {
+    const image = { id: imageId, mimeType: "image/png" as const, dataBase64: "iVBORw0KGgo=" };
+    const other = {
+      id: "b".repeat(64),
+      mimeType: "image/png" as const,
+      dataBase64: "iVBORw0KGgo=",
+    };
+    const file: CampaignExport = {
+      format: CAMPAIGN_EXPORT_FORMAT,
+      version: 1,
+      exportedAt: t0.toISOString(),
+      campaigns: [exported],
+      images: [other, image],
+    };
+    expect(imagesToSend(file, exported, new Set())).toEqual([image]);
+    expect(imagesToSend(file, exported, new Set([imageId]))).toEqual([]);
+    expect(imagesToSend(file, { ...exported, content: {} }, new Set())).toEqual([]);
   });
 });
 
