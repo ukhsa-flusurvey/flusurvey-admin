@@ -12,7 +12,8 @@ The webapp doesn't share this code. It gets its own small read side (CAMP-11): a
 - `images.ts` (server only): checks an upload (PNG, JPEG or WebP by its first bytes, at most 5 MB), re-encodes it with `sharp` (upright, at most 1200 px, no metadata) and refuses images under 300 px on their longest side and results over 300 KB. The image ID is the sha256 of the stored bytes. `checkStoredCampaignImage` checks an image from an export file instead: it keeps its bytes, so its ID is the same in every environment.
 - `transfer.ts`: export and import without a database: a campaign as the file has it, reading a file, which images an import request carries, what an import would change (`campaignDifferences`, also for showing revisions), and a line diff.
 - `indexes.ts` (server only): `ensureSignupCampaignIndexes(db)` and `missingSignupCampaignIndexes(db)`. The unique indexes keep keys unique and revisions in order, so the module refuses writes until they exist, and an admin creates them from the module's "Database setup" box.
-- `db.ts` (server only): `getCampaignsDb()`, the connection from `CAMPAIGNS_MONGO_URI` and `CAMPAIGNS_DB_NAME`, one client per server process.
+- `db.ts` (server only): one MongoDB client per server process from `MONGODB_URI`, with `getCampaignsDb()` (`CAMPAIGNS_DB_NAME`) and `getParticipantUsersDb()` (the CASE participant users database, for signup counts).
+- `signup-counts.ts` (server only): `countSignupsByCampaign(usersDb)`, signups per campaign key, and `cachedCounts`, which reuses counts for a few minutes. See [Signup counts](#signup-counts).
 - `trpc-helpers.ts`: which tRPC error answers which campaign error, and who makes a change (the management user ID from the token's `sub`, with the session's email).
 - `form.ts`: the admin's forms for a new campaign and for a campaign's details, its welcome box included, and `WEBAPP_LOCALES`, the webapp's locales (one box each; keep it in step with the webapp's `i18n/routing.ts`).
 - `display.ts`: UK time for entering and showing dates, the state in words, the signup link, a key suggested from the name, and the fields a revision changed.
@@ -22,7 +23,7 @@ The server-only functions take a MongoDB `Db`, so the caller passes its connecti
 
 ## The module
 
-The "Signup campaigns" admin module (`extensions/registry.ts`, ID `signup-campaigns`) is for users with the app role `flusurvey-admin` / `signup-campaign-editor`, and admins. Its pages are in `app/(default)/tools/signup-campaigns/`, its tRPC router (`trpc.ext['signup-campaigns']`) in `router.ts` there: `status` (database state and the webapp URL for signup links), `list`, `get`, `revisions` (with the fields each changed), `create` (a draft with name, key and notes), `update` (name, notes, dates and welcome boxes, refusing images that aren't stored), `uploadImage` (checks, re-encodes and stores an image, returning its ID), `setStatus` (activate, or back to draft), `archive`, `restore`, `export`, `checkImportImage`, `previewImport` and `importCampaign` (see [Export and import](#export-and-import)), and `createIndexes` for admins only. Every procedure checks the role; every change writes a revision. A new campaign has no welcome box; editors add one on the campaign's page, with a CodeMirror Markdown editor, formatting help and a preview at phone and desktop width.
+The "Signup campaigns" admin module (`extensions/registry.ts`, ID `signup-campaigns`) is for users with the app role `flusurvey-admin` / `signup-campaign-editor`, and admins. Its pages are in `app/(default)/tools/signup-campaigns/`, its tRPC router (`trpc.ext['signup-campaigns']`) in `router.ts` there: `status` (database state and the webapp URL for signup links), `list`, `get`, `revisions` (with the fields each changed), `create` (a draft with name, key and notes), `update` (name, notes, dates and welcome boxes, refusing images that aren't stored), `uploadImage` (checks, re-encodes and stores an image, returning its ID), `setStatus` (activate, or back to draft), `archive`, `restore`, `signupCounts` (see [Signup counts](#signup-counts)), `export`, `checkImportImage`, `previewImport` and `importCampaign` (see [Export and import](#export-and-import)), and `createIndexes` for admins only. Every procedure checks the role; every change writes a revision. A new campaign has no welcome box; editors add one on the campaign's page, with a CodeMirror Markdown editor, formatting help and a preview at phone and desktop width.
 
 The preview loads images from `app/api/signup-campaigns/images/[id]/route.ts`, for users of the module, cached as immutable. An uploaded image the campaign is never saved with stays stored, unused.
 
@@ -30,13 +31,14 @@ The admin enters and shows campaign times in UK time (`display.ts`), whatever ti
 
 Environment variables of the admin app:
 
-| Variable                      |                                                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `CAMPAIGNS_MONGO_URI`         | The MongoDB with the campaign database (the webapp reads the same one)                                 |
-| `CAMPAIGNS_DB_NAME`           | Its database name                                                                                      |
-| `SIGNUP_CAMPAIGNS_WEBAPP_URL` | Optional: the webapp's base URL for signup links (and QR codes later); default `https://flusurvey.net` |
+| Variable                      |                                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MONGODB_URI`                 | The MongoDB with the campaign database (the webapp reads the same one) and the participant users database. `CAMPAIGNS_MONGO_URI`, its older name, still works |
+| `CAMPAIGNS_DB_NAME`           | The campaign database                                                                                                                                         |
+| `PARTICIPANT_USERS_DB_NAME`   | Optional: the CASE participant users database, for signup counts; default `<INSTANCE_ID>_users`. Set it when the backend uses a database name prefix          |
+| `SIGNUP_CAMPAIGNS_WEBAPP_URL` | Optional: the webapp's base URL for signup links and QR codes; default `https://flusurvey.net`                                                                |
 
-Without the first two, the module shows that it isn't configured and the rest of the admin works as before.
+Without the URI and `CAMPAIGNS_DB_NAME`, the module shows that it isn't configured and the rest of the admin works as before. The MongoDB user needs read and write access to the campaign database and read access to the participant users database.
 
 ## Data
 
@@ -61,6 +63,14 @@ Campaigns are data, so a deploy doesn't move them between environments. "Export 
 An import first shows a dry run per key (new, changed with each difference, unchanged), and the editor can leave campaigns out. It then writes one `import` revision per campaign on top of the stored ones: a new campaign starts at revision 1, a changed one gets the file's state as its next revision, and an unchanged one gets none. The file's state counts in full, so an import can activate, archive or bring back a campaign. A campaign that someone changed after the dry run is left alone, and the dialog shows the new comparison. Campaigns are written one by one, without a transaction: after a failure, importing the file again does the rest.
 
 The browser reads the file and sends it in pieces, because Next.js passes at most 10 MB of a request body through `proxy.ts`: `checkImportImage` checks one image at a time (its ID, type, size and dimensions) without storing it, `previewImport` compares up to 50 campaigns without their images, and `importCampaign` imports one campaign with those of its images that no earlier successful request carried. It stores the images first and refuses the campaign if one of its images is still missing. So only one campaign's images (at most a few hundred KB each) are in one request, and the browser reads files of up to 200 MB. The editor can stop an import between two campaigns.
+
+## QR codes and signup counts
+
+A campaign's page has a "QR code" button next to its link. The browser makes the code (with `qrcode`: black on white, a quiet zone of 4 modules, medium error correction) and downloads it as SVG for print or as a 1200 px PNG.
+
+### Signup counts
+
+The webapp sends the campaign key to the CASE backend at signup, which stores it as a user attribute: `userAttributes` in the participant users database, `{ type: "signup", attributes: { utm_campaign, utm_source } }`. The list and each campaign's page show how many attributes carry each key, grouped by the lowercased key. Only the counts leave the server; the server counts again at most every 5 minutes, so a new signup can take that long to show. When the users database isn't configured, has no `users` collection (the wrong database) or can't be read, the counts show a dash with the reason, and the rest of the module works.
 
 ## Tests
 

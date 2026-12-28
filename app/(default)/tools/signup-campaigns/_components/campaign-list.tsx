@@ -41,6 +41,7 @@ import ExportDialog from "./export-dialog";
 import ImportDialog from "./import-dialog";
 import NewCampaignDialog from "./new-campaign-dialog";
 import RelativeTime from "./relative-time";
+import SignupCount, { useSignupCounts } from "./signup-count";
 import StateBadge from "./state-badge";
 import { useCampaignsStatus } from "./use-campaigns-status";
 import { useNow } from "./use-now";
@@ -136,6 +137,7 @@ export default function CampaignList() {
       enabled: ready,
     }),
   );
+  const signupCounts = useSignupCounts(ready);
   const [filter, setFilter] = useState<CampaignState[]>([]);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
@@ -268,6 +270,9 @@ export default function CampaignList() {
                   <TableHead>State</TableHead>
                   <TableHead>Dates</TableHead>
                   <TableHead>Last change</TableHead>
+                  <TableHead className="text-right" title="Counted every few minutes">
+                    Signups
+                  </TableHead>
                   <TableHead className="w-24 pe-6" />
                 </TableRow>
               </TableHeader>
@@ -305,6 +310,9 @@ export default function CampaignList() {
                         {c.updatedBy.email}
                       </span>
                     </TableCell>
+                    <TableCell className="text-right text-sm">
+                      <SignupCount counts={signupCounts.data} campaignKey={c.key} />
+                    </TableCell>
                     <TableCell className="pe-6">
                       <div className="flex items-center justify-end gap-1">
                         <CopyLinkButton link={signupLink(webappUrl, c.key)} />
@@ -331,13 +339,14 @@ export default function CampaignList() {
                     <span className="block truncate font-mono text-xs text-muted-foreground">
                       {displayLink(signupLink(webappUrl, c.key))}
                     </span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <Validity
                         validFrom={c.validFrom}
                         validUntil={c.validUntil}
                         state={c.state}
                         now={now}
                       />
+                      <SignupCount counts={signupCounts.data} campaignKey={c.key} words />
                     </span>
                   </Link>
                   <CopyLinkButton link={signupLink(webappUrl, c.key)} />
