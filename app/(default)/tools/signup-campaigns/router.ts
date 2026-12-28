@@ -6,10 +6,13 @@ import { z } from "zod";
 import {
   archiveCampaign,
   createCampaign,
+  exportCampaigns,
   getCampaign,
+  importCampaign,
   listCampaignRevisions,
   listCampaigns,
   missingCampaignImages,
+  previewImport,
   restoreCampaign,
   updateCampaign,
 } from "@/lib/signup-campaigns/admin-queries";
@@ -18,6 +21,7 @@ import { changedFields } from "@/lib/signup-campaigns/display";
 import { getCampaignsDb, isCampaignsDbConfigured } from "@/lib/signup-campaigns/db";
 import {
   CAMPAIGN_IMAGE_LIMITS,
+  checkStoredCampaignImage,
   processCampaignImage,
   saveCampaignImage,
 } from "@/lib/signup-campaigns/images";
@@ -28,10 +32,13 @@ import {
 import {
   campaignContentSchema,
   campaignKeySchema,
+  exportedCampaignSchema,
+  exportedImageSchema,
   newCampaignSchema,
   type Campaign,
   type ChangedBy,
 } from "@/lib/signup-campaigns/schemas";
+import { IMPORT_BATCH } from "@/lib/signup-campaigns/transfer";
 import { changedByFromToken, toCampaignTRPCError } from "@/lib/signup-campaigns/trpc-helpers";
 import { adminProcedure, moduleProcedure, router } from "@/lib/trpc/init";
 
@@ -253,4 +260,41 @@ export const signupCampaignsRouter = router({
     const campaign = await restoreCampaign(ctx.db, input.key, input.expectedRevision, ctx.by);
     return campaign;
   }),
+
+  /**
+   * The chosen campaigns as one file, with their images. A mutation although it only reads, so
+   * the keys go in the request body and the images don't stay in the query cache.
+   */
+  export: campaignsProcedure
+    .input(z.object({ keys: z.array(campaignKeySchema).min(1) }))
+    .mutation(async ({ ctx, input }) => exportCampaigns(ctx.db, input.keys)),
+
+  /**
+   * An import file arrives in pieces, so its size isn't bound by the request limit: first each
+   * image is checked and the campaigns previewed in batches, then each campaign is imported with
+   * the images it needs.
+   */
+  checkImportImage: campaignsProcedure
+    .input(z.object({ image: exportedImageSchema }))
+    .mutation(async ({ input }) => {
+      await checkStoredCampaignImage(input.image);
+    }),
+
+  /** The dry run of an import: what it would do per campaign. Writes nothing. */
+  previewImport: campaignsProcedure
+    .input(z.object({ campaigns: z.array(exportedCampaignSchema).min(1).max(IMPORT_BATCH) }))
+    .mutation(async ({ ctx, input }) => previewImport(ctx.db, input.campaigns)),
+
+  /** Imports one campaign on top of the revision the preview showed. */
+  importCampaign: writeProcedure
+    .input(
+      z.object({
+        campaign: exportedCampaignSchema,
+        expectedRevision: z.number().int().min(1).nullable(),
+        images: z.array(exportedImageSchema),
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      importCampaign(ctx.db, input.campaign, input.expectedRevision, input.images, ctx.by),
+    ),
 });

@@ -175,7 +175,10 @@ const FIELDS: Array<[keyof Campaign, string]> = [
 /** The fields a revision changed compared with the one before, in words. */
 export function changedFields(before: Campaign | undefined, after: Campaign): string[] {
   if (!before) return [];
-  return FIELDS.filter(([field]) => !sameValue(before[field], after[field])).map(
+  const changed = FIELDS.filter(([field]) => !sameValue(before[field], after[field])).map(
     ([, name]) => name,
   );
+  // Whether it is archived, not when: an import can change this together with other fields.
+  if (!before.archivedAt !== !after.archivedAt) changed.push("archive state");
+  return changed;
 }

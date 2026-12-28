@@ -7,8 +7,10 @@ import {
   type CampaignInput,
   type CampaignRevision,
   type ChangedBy,
+  type ExportedCampaign,
   type NewCampaign,
 } from "./schemas";
+import { importedFields } from "./transfer";
 
 // The rules for changing a campaign, without a database: each function returns the campaign as it
 // should be stored after the change, or throws a CampaignError. admin-queries.ts does the writes.
@@ -127,6 +129,31 @@ export function restoredCampaign(
   delete changed.archivedAt;
   delete changed.archivedBy;
   return nextRevision(current, changed, by, now);
+}
+
+/**
+ * The campaign as an import file has it: revision 1 when there is none yet, otherwise the next
+ * revision. Unlike an edit, it may also archive a campaign or bring an archived one back, with the
+ * status in the file.
+ */
+export function importedCampaign(
+  current: Campaign | null,
+  incoming: ExportedCampaign,
+  by: ChangedBy,
+  now: Date,
+): Campaign {
+  const fields = importedFields(incoming);
+  const changed: Campaign = current
+    ? { ...current, ...fields }
+    : newCampaign({ ...fields, key: incoming.key }, by, now);
+  if (!incoming.archived) {
+    delete changed.archivedAt;
+    delete changed.archivedBy;
+  } else if (!changed.archivedAt) {
+    changed.archivedAt = now;
+    changed.archivedBy = by;
+  }
+  return current ? nextRevision(current, changed, by, now) : changed;
 }
 
 /** The append-only record of a change: the campaign as it was stored after it. */

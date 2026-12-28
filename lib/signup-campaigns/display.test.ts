@@ -145,6 +145,13 @@ describe("changedFields", () => {
   it("notices a cleared date", () => {
     expect(changedFields({ ...c, validFrom: new Date(1) }, c)).toEqual(["start date"]);
   });
+
+  it("notices archiving and restoring, but not another archive time", () => {
+    const archived = { ...c, archivedAt: new Date(1), archivedBy: by };
+    expect(changedFields(c, { ...archived, label: "Fair 2" })).toEqual(["name", "archive state"]);
+    expect(changedFields(archived, c)).toEqual(["archive state"]);
+    expect(changedFields(archived, { ...archived, archivedAt: new Date(2) })).toEqual([]);
+  });
 });
 
 describe("times the clocks skip or repeat", () => {

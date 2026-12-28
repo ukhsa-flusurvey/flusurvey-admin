@@ -35,17 +35,21 @@ const changes: Record<string, { verb: string; icon: ReactNode; tone: string }> =
   },
 };
 
+const inWords = (list: string[]) =>
+  list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0];
+
 /** "edited the label and end date"; activating shows as such. */
 function describe(changeType: string, changed: string[], status: string) {
+  if (changeType === "import" && changed.length) {
+    return `imported changes to the ${inWords(changed)}`;
+  }
   if (changeType !== "update") return changes[changeType]?.verb ?? changeType;
   if (changed.length === 1 && changed[0] === "status") {
     return status === "active" ? "activated the campaign" : "set the campaign back to draft";
   }
   const fields = changed.filter((f) => f !== "status");
   if (!fields.length) return "saved without changes";
-  const list =
-    fields.length > 1 ? `${fields.slice(0, -1).join(", ")} and ${fields.at(-1)}` : fields[0];
-  return `edited the ${list}`;
+  return `edited the ${inWords(fields)}`;
 }
 
 /** How many changes show before "Show all". */

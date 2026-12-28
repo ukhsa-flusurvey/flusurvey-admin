@@ -4,6 +4,7 @@ import { MongoServerError, type Db } from "mongodb";
 import {
   archivedCampaign,
   CampaignError,
+  importedCampaign,
   newCampaign,
   restoredCampaign,
   revisionOf,
@@ -12,16 +13,28 @@ import {
 import type {
   Campaign,
   CampaignChangeType,
+  CampaignExport,
   CampaignInput,
   CampaignRevision,
   ChangedBy,
+  ExportedCampaign,
+  ExportedImage,
   NewCampaign,
 } from "./schemas";
+import { CAMPAIGN_EXPORT_FORMAT } from "./schemas";
+import { checkStoredCampaignImage, saveCampaignImage } from "./images";
 import {
   campaignImagesCollection,
   campaignRevisionsCollection,
   campaignsCollection,
+  getCampaignImage,
 } from "./queries";
+import {
+  campaignImageIds,
+  previewCampaignImport,
+  toExportedCampaign,
+  type CampaignImportPreview,
+} from "./transfer";
 
 // Writes for the admin; the rules are in campaign-changes.ts. Every change replaces the campaign
 // only if its `revision` is still the one the editor loaded (optimistic locking), then appends a
@@ -67,9 +80,17 @@ export async function createCampaign(
   input: NewCampaign,
   by: ChangedBy,
   now: Date = new Date(),
-  changeType: Extract<CampaignChangeType, "create" | "import"> = "create",
 ): Promise<Campaign> {
-  const campaign = newCampaign(input, by, now);
+  return insertCampaign(db, newCampaign(input, by, now), "create", by, now);
+}
+
+async function insertCampaign(
+  db: Db,
+  campaign: Campaign,
+  changeType: Extract<CampaignChangeType, "create" | "import">,
+  by: ChangedBy,
+  now: Date,
+): Promise<Campaign> {
   try {
     // Copy, because insertOne adds _id to the object it is given.
     await campaignsCollection(db).insertOne({ ...campaign });
@@ -147,4 +168,97 @@ export async function restoreCampaign(
   return change(db, key, expectedRevision, "restore", by, now, (current) =>
     restoredCampaign(current, expectedRevision, by, now),
   );
+}
+
+/** The named campaigns' current state with the images they show, to import elsewhere. */
+export async function exportCampaigns(
+  db: Db,
+  keys: string[],
+  now: Date = new Date(),
+): Promise<CampaignExport> {
+  const campaigns = await campaignsCollection(db)
+    .find({ key: { $in: keys } }, withoutId)
+    .sort({ key: 1 })
+    .toArray();
+  const found = new Set(campaigns.map((c) => c.key));
+  const gone = keys.find((key) => !found.has(key));
+  if (gone) throw new CampaignError("not-found", `No campaign with the key ${gone}`);
+
+  const images = await Promise.all(
+    campaignImageIds(campaigns).map(async (id) => {
+      const image = await getCampaignImage(db, id);
+      if (!image) {
+        const user = campaigns.find((c) => campaignImageIds([c]).includes(id));
+        throw new CampaignError("unknown-image", `The image of ${user?.key} isn't stored`);
+      }
+      return { id, mimeType: image.mimeType, dataBase64: image.data.toString("base64") };
+    }),
+  );
+  return {
+    format: CAMPAIGN_EXPORT_FORMAT,
+    version: 1,
+    exportedAt: now.toISOString(),
+    campaigns: campaigns.map(toExportedCampaign),
+    images,
+  };
+}
+
+/** What importing these campaigns would change, without writing. */
+export async function previewImport(
+  db: Db,
+  campaigns: ExportedCampaign[],
+): Promise<CampaignImportPreview[]> {
+  const stored = await campaignsCollection(db)
+    .find({ key: { $in: campaigns.map((c) => c.key) } }, withoutId)
+    .toArray();
+  const byKey = new Map(stored.map((c) => [c.key, c]));
+  return campaigns.map((c) => previewCampaignImport(byKey.get(c.key), c));
+}
+
+/**
+ * `conflict`: the stored campaign changed since the preview, so it was left alone. `unchanged`:
+ * it is already the same, so it got no revision.
+ */
+export type CampaignImportResult = "imported" | "unchanged" | "conflict";
+
+/**
+ * Imports one campaign of a file as an `import` revision on top of the revision the preview showed
+ * (null for a new one). `images` are those of its images not yet sent; they are checked and stored
+ * first, and the campaign is refused if any of its images is still missing.
+ */
+export async function importCampaign(
+  db: Db,
+  campaign: ExportedCampaign,
+  expectedRevision: number | null,
+  images: ExportedImage[],
+  by: ChangedBy,
+  now: Date = new Date(),
+): Promise<CampaignImportResult> {
+  const checked = await Promise.all(images.map(checkStoredCampaignImage));
+  for (const image of checked) await saveCampaignImage(db, image, by, now);
+  const [missing] = await missingCampaignImages(db, campaignImageIds([campaign]));
+  if (missing) {
+    throw new CampaignError("unknown-image", `The image ${missing.slice(0, 8)}… isn't stored`);
+  }
+
+  const { key } = campaign;
+  const current = await getCampaign(db, key);
+  if ((current?.revision ?? null) !== expectedRevision) return "conflict";
+  if (previewCampaignImport(current, campaign).result === "unchanged") return "unchanged";
+  try {
+    if (expectedRevision === null) {
+      await insertCampaign(db, importedCampaign(null, campaign, by, now), "import", by, now);
+    } else {
+      await change(db, key, expectedRevision, "import", by, now, (latest) =>
+        importedCampaign(latest, campaign, by, now),
+      );
+    }
+    return "imported";
+  } catch (err) {
+    // Someone saved it between our read and the write.
+    if (err instanceof CampaignError && ["conflict", "key-taken"].includes(err.code)) {
+      return "conflict";
+    }
+    throw err;
+  }
 }

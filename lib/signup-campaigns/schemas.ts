@@ -162,19 +162,21 @@ export const exportedCampaignSchema = z
   );
 export type ExportedCampaign = z.infer<typeof exportedCampaignSchema>;
 
+/** An image as an export file has it: its stored bytes, whose sha256 is the ID. */
+export const exportedImageSchema = z.object({
+  id: imageIdSchema,
+  mimeType: campaignImageTypeSchema,
+  dataBase64: z.base64(),
+});
+export type ExportedImage = z.infer<typeof exportedImageSchema>;
+
 export const campaignExportSchema = z
   .object({
     format: z.literal(CAMPAIGN_EXPORT_FORMAT),
     version: z.literal(1),
     exportedAt: z.iso.datetime(),
     campaigns: z.array(exportedCampaignSchema),
-    images: z.array(
-      z.object({
-        id: imageIdSchema,
-        mimeType: campaignImageTypeSchema,
-        dataBase64: z.base64(),
-      }),
-    ),
+    images: z.array(exportedImageSchema),
   })
   .superRefine((file, ctx) => {
     const keys = new Set<string>();
