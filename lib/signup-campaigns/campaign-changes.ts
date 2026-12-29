@@ -132,6 +132,22 @@ export function restoredCampaign(
 }
 
 /**
+ * An earlier version's name, notes, dates and welcome box as the next revision. The status stays,
+ * so restoring an old text doesn't activate a campaign or set it back to draft.
+ */
+export function campaignWithOldVersion(
+  current: Campaign,
+  expectedRevision: number,
+  old: Campaign,
+  by: ChangedBy,
+  now: Date,
+): Campaign {
+  const { label, internalNotes, validFrom, validUntil, content } = old;
+  const input = { label, internalNotes, validFrom, validUntil, content, status: current.status };
+  return updatedCampaign(current, expectedRevision, input, by, now);
+}
+
+/**
  * The campaign as an import file has it: revision 1 when there is none yet, otherwise the next
  * revision. Unlike an edit, it may also archive a campaign or bring an archived one back, with the
  * status in the file.
@@ -162,11 +178,13 @@ export function revisionOf(
   changeType: CampaignChangeType,
   by: ChangedBy,
   at: Date,
+  restoredRevision?: number,
 ): CampaignRevision {
   return {
     campaignKey: campaign.key,
     revision: campaign.revision,
     changeType,
+    ...(restoredRevision && { restoredRevision }),
     snapshot: campaign,
     changedBy: by,
     changedAt: at,

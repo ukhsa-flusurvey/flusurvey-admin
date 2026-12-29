@@ -182,3 +182,15 @@ export function changedFields(before: Campaign | undefined, after: Campaign): st
   if (!before.archivedAt !== !after.archivedAt) changed.push("archive state");
   return changed;
 }
+
+/**
+ * The revision before the one at `index` in a newest-first list. Undefined for the first one, and
+ * when it is missing (see "Data" in the README), so its changes aren't put on the next editor.
+ */
+export function previousRevision<T extends { revision: number }>(
+  revisions: T[],
+  index: number,
+): T | undefined {
+  const before = revisions[index + 1];
+  return before && before.revision === revisions[index].revision - 1 ? before : undefined;
+}

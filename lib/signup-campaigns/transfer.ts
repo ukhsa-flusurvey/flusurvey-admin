@@ -156,6 +156,15 @@ export function campaignDifferences(
   });
 }
 
+/** What restoring an earlier version would change; the status and archiving stay as they are. */
+export function restoreDifferences(current: Campaign, old: Campaign): CampaignDifference[] {
+  const { status, archivedAt } = current;
+  return campaignDifferences(
+    toExportedCampaign(current),
+    toExportedCampaign({ ...old, status, archivedAt }),
+  );
+}
+
 /** What importing one campaign would do. */
 export interface CampaignImportPreview {
   key: string;

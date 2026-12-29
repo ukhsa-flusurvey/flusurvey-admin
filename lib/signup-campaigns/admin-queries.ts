@@ -3,6 +3,7 @@ import "server-only";
 import { MongoServerError, type Db } from "mongodb";
 import {
   archivedCampaign,
+  campaignWithOldVersion,
   CampaignError,
   importedCampaign,
   newCampaign,
@@ -112,6 +113,7 @@ async function change(
   by: ChangedBy,
   now: Date,
   apply: (current: Campaign) => Campaign,
+  restoredRevision?: number,
 ): Promise<Campaign> {
   const current = await getCampaign(db, key);
   if (!current) throw new CampaignError("not-found", `No campaign with the key ${key}`);
@@ -127,7 +129,9 @@ async function change(
       `The campaign changed since revision ${expectedRevision}; reload it`,
     );
   }
-  await campaignRevisionsCollection(db).insertOne(revisionOf(next, changeType, by, now));
+  await campaignRevisionsCollection(db).insertOne(
+    revisionOf(next, changeType, by, now, restoredRevision),
+  );
   return next;
 }
 
@@ -167,6 +171,29 @@ export async function restoreCampaign(
 ): Promise<Campaign> {
   return change(db, key, expectedRevision, "restore", by, now, (current) =>
     restoredCampaign(current, expectedRevision, by, now),
+  );
+}
+
+/** Makes an earlier version current again, as a new revision; the campaign keeps its status. */
+export async function restoreCampaignRevision(
+  db: Db,
+  key: string,
+  expectedRevision: number,
+  revision: number,
+  by: ChangedBy,
+  now: Date = new Date(),
+): Promise<Campaign> {
+  const old = await campaignRevisionsCollection(db).findOne({ campaignKey: key, revision });
+  if (!old) throw new CampaignError("not-found", `${key} has no revision ${revision}`);
+  return change(
+    db,
+    key,
+    expectedRevision,
+    "restore",
+    by,
+    now,
+    (current) => campaignWithOldVersion(current, expectedRevision, old.snapshot, by, now),
+    revision,
   );
 }
 

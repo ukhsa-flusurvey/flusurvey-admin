@@ -2,10 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon, PlusIcon, UploadIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useTRPC } from "@/lib/trpc/client";
+import { previousRevision } from "@/lib/signup-campaigns/display";
+import type { Campaign, CampaignRevision } from "@/lib/signup-campaigns/schemas";
 import RelativeTime from "./relative-time";
+import RevisionDialog from "./revision-dialog";
 
 const changes: Record<string, { verb: string; icon: ReactNode; tone: string }> = {
   create: {
@@ -38,14 +41,20 @@ const changes: Record<string, { verb: string; icon: ReactNode; tone: string }> =
 const inWords = (list: string[]) =>
   list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0];
 
-/** "edited the label and end date"; activating shows as such. */
-function describe(changeType: string, changed: string[], status: string) {
+/** "edited the label and end date"; activating shows as such. Without `changed`, only the kind. */
+function describe(r: CampaignRevision & { changed?: string[] }) {
+  const { changeType, changed, restoredRevision } = r;
+  const verb = changes[changeType]?.verb ?? changeType;
+  if (restoredRevision) return `restored revision ${restoredRevision}`;
+  if (!changed) return changeType === "update" ? "edited the campaign" : verb;
   if (changeType === "import" && changed.length) {
     return `imported changes to the ${inWords(changed)}`;
   }
-  if (changeType !== "update") return changes[changeType]?.verb ?? changeType;
+  if (changeType !== "update") return verb;
   if (changed.length === 1 && changed[0] === "status") {
-    return status === "active" ? "activated the campaign" : "set the campaign back to draft";
+    return r.snapshot.status === "active"
+      ? "activated the campaign"
+      : "set the campaign back to draft";
   }
   const fields = changed.filter((f) => f !== "status");
   if (!fields.length) return "saved without changes";
@@ -56,12 +65,20 @@ function describe(changeType: string, changed: string[], status: string) {
 const FIRST = 5;
 
 /** The campaign's changes, newest first, as a compact timeline for the side column. */
-export default function CampaignHistory(props: { campaignKey: string; enabled: boolean }) {
+export default function CampaignHistory(props: {
+  campaign: Campaign;
+  enabled: boolean;
+  /** Why an earlier version can't be restored right now. */
+  blocked?: string;
+}) {
   const trpc = useTRPC();
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<number>();
+  const opener = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   const revisions = useQuery(
     trpc.ext["signup-campaigns"].revisions.queryOptions(
-      { key: props.campaignKey },
+      { key: props.campaign.key },
       { enabled: props.enabled },
     ),
   );
@@ -70,9 +87,15 @@ export default function CampaignHistory(props: { campaignKey: string; enabled: b
   if (!revisions.data) return <div className="h-24 animate-pulse rounded-md bg-slate-100" />;
 
   const shown = all ? revisions.data : revisions.data.slice(0, FIRST);
+  const openAt = revisions.data.findIndex((r) => r.revision === open);
+  const opened = revisions.data[openAt];
+  const who = (r: CampaignRevision) => r.changedBy.email || r.changedBy.id;
   return (
     <>
-      <ol className="relative space-y-4 before:absolute before:inset-y-2 before:left-[11px] before:w-px before:bg-slate-200">
+      <ol
+        ref={list}
+        className="relative space-y-4 before:absolute before:inset-y-2 before:left-[11px] before:w-px before:bg-slate-200"
+      >
         {shown.map((r) => {
           const c = changes[r.changeType] ?? changes.update;
           return (
@@ -82,15 +105,25 @@ export default function CampaignHistory(props: { campaignKey: string; enabled: b
               >
                 {c.icon}
               </span>
-              <div className="min-w-0 text-sm">
-                <p className="break-words">
-                  <span className="font-medium">{r.changedBy.email || r.changedBy.id}</span>{" "}
-                  {describe(r.changeType, r.changed, r.snapshot.status)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  <RelativeTime date={r.changedAt} /> · revision {r.revision}
-                </p>
-              </div>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                className="group -mx-1.5 -my-1 min-w-0 grow rounded-md px-1.5 py-1 text-left text-sm hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={(e) => {
+                  opener.current = e.currentTarget;
+                  setOpen(r.revision);
+                }}
+              >
+                <span className="block break-words">
+                  <span className="font-medium">{who(r)}</span> {describe(r)}
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  <RelativeTime date={r.changedAt} /> ·{" "}
+                  <span className="underline decoration-slate-300 underline-offset-2 group-hover:text-foreground">
+                    revision {r.revision}
+                  </span>
+                </span>
+              </button>
             </li>
           );
         })}
@@ -106,6 +139,24 @@ export default function CampaignHistory(props: { campaignKey: string; enabled: b
         >
           {all ? "Show fewer" : `Show all ${revisions.data.length} changes`}
         </Button>
+      )}
+      {opened && (
+        <RevisionDialog
+          key={opened.revision}
+          revision={opened}
+          previous={previousRevision(revisions.data, openAt)}
+          summary={`${who(opened)} ${describe(opened)}`}
+          campaign={props.campaign}
+          blocked={props.blocked}
+          onClose={() => setOpen(undefined)}
+          returnFocus={() => {
+            // A restore adds an entry, which can push the opened one out of the short list.
+            const target = opener.current?.isConnected
+              ? opener.current
+              : list.current?.querySelector("button");
+            target?.focus();
+          }}
+        />
       )}
     </>
   );

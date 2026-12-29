@@ -41,16 +41,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  CAMPAIGN_TIME_ZONE_LABEL,
-  describeCampaignState,
-  displayLink,
-  formatCampaignTime,
-  signupLink,
-} from "@/lib/signup-campaigns/display";
+import { describeCampaignState, displayLink, signupLink } from "@/lib/signup-campaigns/display";
 import { useTRPC } from "@/lib/trpc/client";
 import { cn } from "@/lib/utils";
 import CampaignHistory from "./campaign-history";
+import CampaignRows from "./campaign-rows";
 import CopyLinkButton, { copyLink } from "./copy-link-button";
 import DetailsForm from "./details-form";
 import QrCodeDialog from "./qr-code-dialog";
@@ -99,16 +94,6 @@ function Fact(props: { label: string; wide?: boolean; children: React.ReactNode 
         {props.label}
       </dt>
       <dd className="min-w-0">{props.children}</dd>
-    </div>
-  );
-}
-
-/** A label and value, for an archived campaign's read-only details. */
-function Row(props: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4 py-3 text-sm">
-      <dt className="text-muted-foreground">{props.label}</dt>
-      <dd className="text-right">{props.children}</dd>
     </div>
   );
 }
@@ -181,7 +166,11 @@ export default function CampaignDetail(props: { campaignKey: string }) {
   const historyCard = (
     <aside className="rounded-xl border bg-white p-5 shadow-sm">
       <h3 className="mb-4 text-sm font-semibold">History</h3>
-      <CampaignHistory campaignKey={c.key} enabled={ready} />
+      <CampaignHistory
+        campaign={c}
+        enabled={ready}
+        blocked={archived ? "Restore the campaign from the archive first" : waitForSave}
+      />
     </aside>
   );
 
@@ -342,22 +331,7 @@ export default function CampaignDetail(props: { campaignKey: string }) {
       {archived ? (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <section className="rounded-xl border bg-white shadow-sm">
-            <dl className="divide-y px-5 py-2 sm:px-6">
-              <Row label="Name">{c.label}</Row>
-              <Row label="Starts">
-                {c.validFrom
-                  ? `${formatCampaignTime(c.validFrom)} ${CAMPAIGN_TIME_ZONE_LABEL}`
-                  : "No start date"}
-              </Row>
-              <Row label="Ends">
-                {c.validUntil
-                  ? `${formatCampaignTime(c.validUntil)} ${CAMPAIGN_TIME_ZONE_LABEL}`
-                  : "No end date"}
-              </Row>
-              <Row label="Notes">
-                <span className="whitespace-pre-wrap">{c.internalNotes || "—"}</span>
-              </Row>
-            </dl>
+            <CampaignRows campaign={c} className="px-5 py-2 sm:px-6" />
           </section>
           {historyCard}
         </div>
